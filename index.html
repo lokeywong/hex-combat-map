@@ -1,0 +1,3477 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>六角戰圖</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100vw; height: 100vh; height: 100dvh;
+      overflow: hidden; background: #e8dac0; color: #2c241d;
+      touch-action: none; user-select: none; -webkit-user-select: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    }
+    #app {
+      display: flex; flex-direction: column;
+      width: 100%; height: 100vh; height: 100dvh;
+      position: relative;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #f2e8d5;
+    }
+    .bar {
+      flex-shrink: 0; width: 100%;
+      background: rgba(235, 224, 202, 0.98);
+      border-color: #c9b99a;
+      padding: 6px 8px;
+      z-index: 15;
+    }
+    #topBar {
+      min-height: 46px;
+      border-bottom: 1.5px solid #c9b99a;
+      display: none;
+      align-items: center;
+    }
+    #editorTopBar {
+      min-height: 46px;
+      border-bottom: 1.5px solid #c9b99a;
+      display: none;
+      align-items: center;
+    }
+    #canvasWrap {
+      flex: 1; min-height: 0; position: relative;
+      width: 100%; overflow: hidden; background: #f2e8d5;
+    }
+    #gameCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      display: block; touch-action: none;
+    }
+    #bottomBar {
+      min-height: 62px;
+      border-top: 1.5px solid #c9b99a;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+    }
+    #editorBottomBar {
+      min-height: 62px;
+      border-top: 1.5px solid #c9b99a;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .bar-inner { width: 100%; max-width: 960px; margin: 0 auto; }
+    .row { display: flex; align-items: center; gap: 4px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .grid-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+
+    .btn {
+      appearance: none; border: 1.5px solid #9c8a6e; border-radius: 10px;
+      background: #f7f1e3; color: #2c241d; font-weight: 800; font-size: 12px;
+      padding: 7px 6px; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 4px; line-height: 1.15; white-space: nowrap;
+      transition: transform 0.08s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-primary { background: #1e4e79; border-color: #163a5a; color: #ffffff; }
+    .btn-danger { background: #8c3b36; border-color: #6b2b27; color: #ffffff; }
+    .btn-success { background: #2d6a4f; border-color: #1d4a36; color: #ffffff; }
+    .btn-gold { background: #b87d14; border-color: #875a0c; color: #ffffff; }
+    .btn-active { background: #2c241d; border-color: #2c241d; color: #ffffff; }
+    .btn-sm { padding: 7px 6px; font-size: 12px; border-radius: 10px; }
+    .btn-xs { padding: 5px 6px; font-size: 11px; border-radius: 8px; }
+    .btn-lg { padding: 12px 14px; font-size: 16px; border-radius: 12px; width: 100%; }
+
+    .hud-pill {
+      height: 28px; padding: 0 7px; border-radius: 8px;
+      background: #f7f1e3; border: 1.5px solid #9c8a6e;
+      font-weight: 900; font-size: 11px; color: #2c241d;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-variant-numeric: tabular-nums; flex-shrink: 0; white-space: nowrap;
+    }
+    .hud-icon-btn {
+      width: 28px; height: 28px; padding: 0; border-radius: 8px;
+      background: #f7f1e3; border: 1.5px solid #9c8a6e; color: #2c241d;
+      font-size: 13px; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .hud-icon-btn:active { transform: scale(0.94); }
+    .hud-pause-btn { background: #8c3b36; border-color: #6b2b27; color: #ffffff; }
+    #powerBarBtn {
+      flex: 1; min-width: 34px; max-width: 140px; height: 28px;
+      padding: 4px 5px; border-radius: 8px; background: #f7f1e3;
+      border: 1.5px solid #9c8a6e; cursor: pointer; display: flex; align-items: center;
+    }
+    #powerBar {
+      width: 100%; height: 12px; border-radius: 6px; background: #dfd3bc;
+      border: 1px solid #9c8a6e; overflow: hidden; display: flex;
+    }
+
+    .hint-strip {
+      background: #f7f1e3; border: 1px solid #c9b99a; border-radius: 8px;
+      padding: 4px 8px; font-size: 11px; font-weight: 700; color: #4a3f34;
+      margin-bottom: 5px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .hint-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    #powerPopover {
+      position: absolute; top: 8px; left: 8px; right: 8px; max-width: 310px; margin: 0 auto;
+      z-index: 25; display: none; background: #f7f1e3; border: 2px solid #9c8a6e;
+      border-radius: 12px; box-shadow: 0 10px 26px rgba(35, 25, 14, 0.24); padding: 10px 12px;
+    }
+    #editorInspector {
+      position: absolute; bottom: 8px; left: 8px; right: 8px; max-width: 520px; margin: 0 auto;
+      z-index: 25; display: none; background: #f7f1e3; border: 2px solid #9c8a6e;
+      border-radius: 12px; box-shadow: 0 8px 20px rgba(35, 25, 14, 0.22); padding: 8px 10px;
+    }
+    #errBanner {
+      position: fixed; top: 8px; left: 8px; right: 8px; z-index: 999;
+      display: none; background: #8c3b36; color: #ffffff; border-radius: 10px;
+      padding: 8px 12px; font-size: 12px; font-weight: 800;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .toast {
+      position: fixed; left: 50%; transform: translateX(-50%); top: 56px; z-index: 90;
+      background: #2c241d; color: #f7f1e3; padding: 7px 14px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; display: none; pointer-events: none;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25); white-space: nowrap;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; display: none;
+      align-items: center; justify-content: center; padding: 12px;
+      background: rgba(44, 36, 29, 0.42);
+    }
+    #startModal {
+      position: absolute; inset: 0; z-index: 35;
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px; background: rgba(44, 36, 29, 0.14);
+    }
+    #pauseModal { z-index: 54; }
+    #resultModal { z-index: 55; }
+    #restartModal, #overwhelmModal, #homeConfirmModal { z-index: 56; }
+    #customLibModal { z-index: 58; }
+    #rulesModal { z-index: 60; }
+    #preBattleModal { z-index: 62; }
+    #saveMapModal, #mapCodeModal { z-index: 64; }
+
+    .card {
+      width: 100%; max-width: 410px; max-height: 100%;
+      background: #f7f1e3; border: 1.5px solid #c9b99a; border-radius: 16px;
+      box-shadow: 0 12px 32px rgba(35, 25, 14, 0.26);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-backdrop .card { max-height: 90dvh; }
+    .card-header {
+      padding: 13px 16px 11px; background: #ebe0ca; border-bottom: 1.5px solid #d5c6aa;
+      display: flex; flex-direction: column; align-items: flex-start; justify-content: center; flex-shrink: 0;
+    }
+    .card-header.row-hdr {
+      flex-direction: row; align-items: center; justify-content: space-between;
+    }
+    .card-title {
+      font-size: 21px; font-weight: 900; margin: 0; color: #2c241d; letter-spacing: 0.5px;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .card-subtitle-title { font-size: 16px; font-weight: 900; margin: 0; color: #2c241d; }
+    .card-body {
+      padding: 12px 15px; overflow-y: auto; flex: 1;
+      touch-action: pan-y; -webkit-overflow-scrolling: touch;
+    }
+    .card-footer {
+      padding: 11px 15px 13px; background: #ebe0ca; border-top: 1.5px solid #d5c6aa;
+      flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+    }
+    .section { margin-bottom: 11px; }
+    .section:last-child { margin-bottom: 0; }
+    .section-label { font-size: 12.5px; font-weight: 900; color: #3a3026; margin-bottom: 5px; display: block; }
+    .sub-box {
+      background: #ebe0ca; border: 1.5px solid #d2c2a4; border-radius: 12px; padding: 9px 10px;
+    }
+    .sp-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      min-height: 30px;
+    }
+    .sp-name {
+      font-size: 12px; font-weight: 800; color: #2c241d;
+      display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+    }
+    .sp-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .stepper-btn {
+      width: 26px; height: 26px; border-radius: 999px;
+      border: 1.5px solid #9c8a6e; background: #f7f1e3; color: #2c241d;
+      font-size: 14px; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .stepper-btn:active { transform: scale(0.92); }
+    .stepper-val { min-width: 28px; text-align: center; font-size: 12px; font-weight: 900; color: #2c241d; }
+    .pill-mini {
+      height: 26px; padding: 0 9px; border-radius: 8px;
+      border: 1.5px solid #9c8a6e; background: #f7f1e3; color: #2c241d;
+      font-size: 11.5px; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pill-mini.active { background: #2c241d; border-color: #2c241d; color: #ffffff; }
+    .pill-circle {
+      width: 26px; height: 26px; padding: 0; border-radius: 999px;
+      border: 1.5px solid #9c8a6e; background: #f7f1e3; color: #2c241d;
+      font-size: 11.5px; font-weight: 900; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .pill-circle.active { background: #2c241d; border-color: #2c241d; color: #ffffff; }
+
+    .range-slider { flex: 1; accent-color: #1e4e79; height: 6px; cursor: pointer; }
+    .text-input {
+      width: 100%; padding: 7px 9px; border-radius: 9px; border: 1.5px solid #9c8a6e;
+      background: #f7f1e3; color: #2c241d; font-weight: 800; font-size: 13px; outline: none;
+    }
+    textarea.text-input { font-family: monospace; font-size: 11px; resize: none; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 900; }
+  </style>
+</head>
+<body>
+  <div id="errBanner">
+    <span id="errMsg">發生未預期錯誤</span>
+    <button id="errCloseBtn" type="button" class="btn btn-xs">✕</button>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <div id="app">
+    <!-- Top Gameplay HUD Bar (Hidden on Home Screen) -->
+    <header id="topBar" class="bar" style="display:none;">
+      <div class="bar-inner row-between">
+        <div class="row" style="flex:1; min-width:0; gap:5px;">
+          <button id="topHomeBtn" type="button" class="hud-icon-btn" title="返回主頁">🏠</button>
+          <div id="hudDiff" class="hud-pill">難度：簡單</div>
+          <div id="hudTimer" class="hud-pill">00:00</div>
+          <button id="powerBarBtn" type="button" title="點擊查看即時兵力明細">
+            <div id="powerBar"></div>
+          </button>
+          <button id="speedBtn" type="button" class="hud-pill" style="cursor:pointer;" title="切換遊戲速度">1.0x</button>
+        </div>
+        <div class="row" style="flex-shrink:0; gap:5px;">
+          <button id="fsBtn" type="button" class="hud-icon-btn" title="全螢幕切換">⛶</button>
+          <button id="topRestartBtn" type="button" class="hud-icon-btn" title="同圖重開">↻</button>
+          <button id="topPauseBtn" type="button" class="hud-icon-btn hud-pause-btn" title="暫停">⏸</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Map Editor Top Bar -->
+    <header id="editorTopBar" class="bar" style="display:none;">
+      <div class="bar-inner grid-5">
+        <button id="edBackBtn" type="button" class="btn btn-sm">← 返回</button>
+        <button id="edSymBtn" type="button" class="btn btn-sm">無對稱</button>
+        <button id="edClearBtn" type="button" class="btn btn-sm btn-danger">清空</button>
+        <button id="edSaveBtn" type="button" class="btn btn-sm btn-success">💾 儲存</button>
+        <button id="edTestBtn" type="button" class="btn btn-sm btn-primary">▶ 試玩</button>
+      </div>
+    </header>
+
+    <!-- Center Battlefield Canvas Container -->
+    <main id="canvasWrap">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Home Screen Modal (Guaranteed immediate flex rendering on load, title only, no subtitle) -->
+      <div id="startModal" style="display:flex;">
+        <div class="card">
+          <div class="card-header">
+            <h1 class="card-title">⚔️ 六角戰圖</h1>
+          </div>
+          <div class="card-body">
+            <!-- 1. 玩家陣營 -->
+            <div class="section">
+              <span class="section-label">1. 玩家陣營</span>
+              <div id="factionGrid" class="grid-4">
+                <button type="button" data-faction="blue" class="btn btn-sm" style="background:#1E4E79; border-color:#1E4E79; color:#ffffff;">海軍藍</button>
+                <button type="button" data-faction="red" class="btn btn-sm" style="background:#f7f1e3; border-color:#A63A2B; color:#A63A2B;">丹砂紅</button>
+                <button type="button" data-faction="green" class="btn btn-sm" style="background:#f7f1e3; border-color:#2E6F40; color:#2E6F40;">森嶺綠</button>
+                <button type="button" data-faction="yellow" class="btn btn-sm" style="background:#f7f1e3; border-color:#B8860B; color:#B8860B;">沙丘黃</button>
+              </div>
+            </div>
+
+            <!-- 2. 電腦玩家數量 -->
+            <div class="section">
+              <span class="section-label">2. 電腦玩家數量</span>
+              <div id="aiCountGrid" class="grid-3">
+                <button type="button" data-aicount="1" class="btn btn-sm btn-active">1 個電腦</button>
+                <button type="button" data-aicount="2" class="btn btn-sm">2 個電腦</button>
+                <button type="button" data-aicount="3" class="btn btn-sm">3 個電腦</button>
+              </div>
+            </div>
+
+            <!-- 3. 電腦難度 -->
+            <div class="section">
+              <span class="section-label">3. 電腦難度</span>
+              <div id="diffGrid" class="grid-3">
+                <button type="button" data-diff="easy" class="btn btn-sm btn-active">簡單</button>
+                <button type="button" data-diff="normal" class="btn btn-sm">普通</button>
+                <button type="button" data-diff="hard" class="btn btn-sm">困難</button>
+              </div>
+            </div>
+
+            <!-- 4. 地圖大小 (動態依電腦玩家數量更新堡壘數) -->
+            <div class="section">
+              <span class="section-label">4. 地圖大小</span>
+              <div id="sizeGrid" class="grid-3">
+                <button type="button" data-size="small" class="btn btn-sm">小 (6堡)</button>
+                <button type="button" data-size="medium" class="btn btn-sm btn-active">中 (9堡)</button>
+                <button type="button" data-size="large" class="btn btn-sm">大 (13堡)</button>
+              </div>
+            </div>
+
+            <!-- 5. 特殊堡壘配置 -->
+            <div class="section">
+              <span class="section-label">5. 特殊堡壘配置</span>
+              <div class="sub-box" style="display:flex; flex-direction:column; gap:8px;">
+                <div class="sp-row">
+                  <span class="sp-name">🛡️ 盾牌堡 <span id="shieldCapLabel" style="font-weight:700; color:#6c5d4c;">(0–3)</span></span>
+                  <div class="sp-controls">
+                    <button id="shieldRandBtn" type="button" class="pill-mini active">隨機</button>
+                    <button id="shieldMinusBtn" type="button" class="stepper-btn">−</button>
+                    <span id="shieldValLabel" class="stepper-val">隨機</span>
+                    <button id="shieldPlusBtn" type="button" class="stepper-btn">＋</button>
+                  </div>
+                </div>
+                <div class="sp-row">
+                  <span class="sp-name">➹ 先鋒營 <span id="vanCapLabel" style="font-weight:700; color:#6c5d4c;">(0–3)</span></span>
+                  <div class="sp-controls">
+                    <button id="vanRandBtn" type="button" class="pill-mini active">隨機</button>
+                    <button id="vanMinusBtn" type="button" class="stepper-btn">−</button>
+                    <span id="vanValLabel" class="stepper-val">隨機</span>
+                    <button id="vanPlusBtn" type="button" class="stepper-btn">＋</button>
+                  </div>
+                </div>
+                <div class="sp-row">
+                  <span class="sp-name">🏯 中央關隘</span>
+                  <div id="citadelSeg" class="sp-controls">
+                    <button type="button" data-cit="random" class="pill-mini active">隨機</button>
+                    <button type="button" data-cit="0" class="pill-circle">0</button>
+                    <button type="button" data-cit="1" class="pill-circle">1</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card-footer">
+            <button id="btnStart" type="button" class="btn btn-primary btn-lg">⚔️ 開始戰役</button>
+            <div class="grid-2">
+              <button id="btnCustomMaps" type="button" class="btn" style="padding:9px; font-size:13px;">🗺️ 自訂地圖</button>
+              <button id="btnRules" type="button" class="btn" style="padding:9px; font-size:13px;">📖 玩法說明</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="powerPopover">
+        <div class="row-between" style="border-bottom:1px solid #d5c6aa; padding-bottom:6px; margin-bottom:6px;">
+          <span style="font-size:12px; font-weight:900;">⚔️ 即時總兵力 (駐軍＋行軍)</span>
+          <button id="closePowerBtn" type="button" class="btn btn-xs">✕</button>
+        </div>
+        <div id="powerDetailList" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+      </div>
+
+      <div id="editorInspector">
+        <div class="row-between" style="margin-bottom:6px; flex-wrap:wrap;">
+          <span id="edInspTitle" style="font-size:12px; font-weight:900;">堡壘設定</span>
+          <div class="row" style="gap:4px;">
+            <button id="edOwnerBtn" type="button" class="btn btn-xs">歸屬：中立</button>
+            <button id="edTroopM5" type="button" class="btn btn-xs">-5</button>
+            <button id="edTroopM1" type="button" class="btn btn-xs">-1</button>
+            <span id="edTroopVal" style="min-width:26px; text-align:center; font-weight:900; font-size:12px;">20</span>
+            <button id="edTroopP1" type="button" class="btn btn-xs">+1</button>
+            <button id="edTroopP5" type="button" class="btn btn-xs">+5</button>
+            <button id="edDeleteBtn" type="button" class="btn btn-xs btn-danger">🗑</button>
+          </div>
+        </div>
+        <div id="edRangeRow" style="display:none; background:#ebe0ca; border:1px solid #c9b99a; border-radius:8px; padding:5px 7px;">
+          <div class="row-between" style="margin-bottom:4px;">
+            <span id="edRangeVal" style="font-size:11px; font-weight:900; color:#1e4e79;">範圍 100%</span>
+            <span id="edRangeCapHint" style="font-size:10px; font-weight:700; color:#6c5d4c;">雙指捏合／拉開可縮放</span>
+          </div>
+          <div class="row" style="gap:5px;">
+            <button id="edRangeMinus" type="button" class="btn btn-xs">−</button>
+            <input id="edRangeSlider" type="range" min="45" max="220" step="5" value="100" class="range-slider" />
+            <button id="edRangePlus" type="button" class="btn btn-xs">＋</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Gameplay Control Bar (Hidden on Home Screen) -->
+    <footer id="bottomBar" class="bar" style="display:none;">
+      <div class="bar-inner">
+        <div class="hint-strip">
+          <span id="hintText" class="hint-text">單擊選取己方 · 雙擊或拖曳支援／進攻</span>
+        </div>
+        <div class="grid-7">
+          <button id="r25Btn" type="button" class="btn btn-xs">25%</button>
+          <button id="r50Btn" type="button" class="btn btn-xs btn-active">50%</button>
+          <button id="r75Btn" type="button" class="btn btn-xs">75%</button>
+          <button id="r100Btn" type="button" class="btn btn-xs">100%</button>
+          <button id="selectAllBtn" type="button" class="btn btn-xs">全選</button>
+          <button id="supplyBtn" type="button" class="btn btn-xs">補給線</button>
+          <button id="deselectBtn" type="button" class="btn btn-xs btn-danger">取消</button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Map Editor Bottom Palette -->
+    <footer id="editorBottomBar" class="bar" style="display:none;">
+      <div class="bar-inner">
+        <div class="hint-strip"><span class="hint-text">點畫布擺放六角堡壘・拖曳微調・雙指捏合縮放盾牌／關隘範圍圈</span></div>
+        <div id="edPalette" class="grid-5"></div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Pause Modal -->
+  <div id="pauseModal" class="modal-backdrop">
+    <div class="card" style="max-width:320px; text-align:center;">
+      <div class="card-header row-hdr">
+        <h2 class="card-subtitle-title">⏸ 戰役暫停</h2>
+        <button id="closePauseBtn" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="card-body" style="display:flex; flex-direction:column; gap:9px; padding:16px;">
+        <button id="pmResumeBtn" type="button" class="btn btn-success btn-lg">▶ 繼續戰役</button>
+        <button id="pmRestartBtn" type="button" class="btn btn-lg" style="padding:10px;">↻ 同圖重開</button>
+        <button id="pmRulesBtn" type="button" class="btn btn-lg" style="padding:10px;">📖 玩法說明</button>
+        <button id="pmHomeBtn" type="button" class="btn btn-danger btn-lg" style="padding:10px;">🏠 返回主頁</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Return Home Confirm Modal -->
+  <div id="homeConfirmModal" class="modal-backdrop">
+    <div class="card" style="max-width:320px; text-align:center;">
+      <div class="card-body" style="padding:18px 16px;">
+        <div style="font-size:26px; margin-bottom:6px;">🏠</div>
+        <h2 style="margin:0 0 6px; font-size:17px; font-weight:900;">確定返回主頁？</h2>
+        <p style="margin:0; font-size:12px; color:#5a4d3e; font-weight:700;">目前戰局進度將會結束。</p>
+      </div>
+      <div class="card-footer">
+        <div class="grid-2">
+          <button id="cancelHomeBtn" type="button" class="btn">繼續對戰</button>
+          <button id="confirmHomeBtn" type="button" class="btn btn-danger">返回主頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Map Library Modal -->
+  <div id="customLibModal" class="modal-backdrop">
+    <div class="card">
+      <div class="card-header row-hdr">
+        <h2 class="card-subtitle-title">🗺️ 自訂地圖庫</h2>
+        <button id="closeLibraryBtn" type="button" class="btn btn-sm">✕ 關閉</button>
+      </div>
+      <div style="padding:10px 14px; background:#ebe0ca; border-bottom:1px solid #d5c6aa;">
+        <div class="grid-2">
+          <button id="newMapBtn" type="button" class="btn btn-primary" style="padding:9px;">＋ 新建地圖</button>
+          <button id="importMapBtn" type="button" class="btn" style="padding:9px;">📥 匯入代碼</button>
+        </div>
+      </div>
+      <div id="mapLibraryList" class="card-body" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Pre-Battle Difficulty & Faction Modal -->
+  <div id="preBattleModal" class="modal-backdrop">
+    <div class="card" style="max-width:350px;">
+      <div class="card-header row-hdr">
+        <h2 id="launchTitle" class="card-subtitle-title">選擇出戰難度</h2>
+        <button id="closeLaunchBtn" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="card-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div class="sub-box">
+          <div id="launchMapName" style="font-size:14px; font-weight:900; color:#2c241d;">自訂戰場</div>
+          <div id="launchMapMeta" style="font-size:11px; font-weight:700; color:#6c5d4c; margin-top:2px;">2 人 · 9 座堡壘</div>
+        </div>
+        <div>
+          <span class="section-label">電腦難度</span>
+          <div id="launchDiffGrid" class="grid-3"></div>
+        </div>
+        <div>
+          <span class="section-label">玩家陣營</span>
+          <div id="launchFactionGrid" class="grid-4"></div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <div class="grid-2">
+          <button id="cancelLaunchBtn" type="button" class="btn" style="padding:9px;">取消</button>
+          <button id="confirmLaunchBtn" type="button" class="btn btn-primary" style="padding:9px;">⚔️ 開始戰役</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Map Modal -->
+  <div id="saveMapModal" class="modal-backdrop">
+    <div class="card" style="max-width:340px;">
+      <div class="card-header row-hdr">
+        <h2 class="card-subtitle-title">💾 儲存為自訂地圖</h2>
+        <button id="closeSaveMapBtn" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <span class="section-label">地圖名稱</span>
+        <input id="saveMapNameInput" type="text" maxlength="20" class="text-input" placeholder="輸入地圖名稱..." />
+        <div style="font-size:11px; font-weight:700; color:#6c5d4c; margin-top:6px;">將以相對比例座標儲存完整六角堡壘佈局，手機與 iPad 皆可原樣重玩。</div>
+      </div>
+      <div class="card-footer">
+        <div class="grid-2">
+          <button id="cancelSaveMapBtn" type="button" class="btn" style="padding:9px;">取消</button>
+          <button id="confirmSaveMapBtn" type="button" class="btn btn-success" style="padding:9px;">確認儲存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import / Export Code Modal -->
+  <div id="mapCodeModal" class="modal-backdrop">
+    <div class="card" style="max-width:370px;">
+      <div class="card-header row-hdr">
+        <h2 id="mapCodeTitle" class="card-subtitle-title">地圖代碼</h2>
+        <button id="closeCodeBtn" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="card-body">
+        <textarea id="mapCodeText" rows="5" class="text-input" placeholder="貼上地圖代碼..."></textarea>
+        <div id="mapCodeMsg" style="font-size:11px; font-weight:800; color:#2d6a4f; margin-top:6px; min-height:16px;"></div>
+      </div>
+      <div class="card-footer">
+        <div class="grid-2">
+          <button id="cancelCodeBtn" type="button" class="btn">關閉</button>
+          <button id="confirmCodeBtn" type="button" class="btn btn-primary">複製代碼</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="modal-backdrop">
+    <div class="card">
+      <div class="card-header row-hdr">
+        <h2 class="card-subtitle-title">📖 六角戰圖・玩法說明</h2>
+        <button id="closeRulesTopBtn" type="button" class="btn btn-sm">✕</button>
+      </div>
+      <div class="card-body" style="font-size:12px; line-height:1.6; display:flex; flex-direction:column; gap:9px;">
+        <div class="sub-box">
+          <strong>⏱ 產兵節奏與六角堡壘類型</strong><br>
+          • 各陣營堡壘每 <b>5 秒</b>同步產兵（中央關隘佔領後每 <b>7.5 秒</b>產兵，中立不產兵），單堡出兵冷卻 2.0 秒。<br>
+          • <b>初始主堡</b>：開局 25 兵，+6/5秒，上限 80。<br>
+          • <b>小型／中型據點</b>：+3～+4/5秒（上限 50）、+6/5秒（上限 70）。<br>
+          • <b>🛡️ 盾牌堡</b>：+4/5秒（上限 55），周圍為<b>半透明實心光環</b>（中立為炭墨灰、佔領後即時轉為陣營代表色）。<b>無論中立或陣營佔領皆享有 25% 防守加成</b>（每 4 名進攻兵才能抵銷 3 名守軍）；中立時光環會令<b>所有經過的部隊</b>減速 50% 並顯示炭墨色向下箭嘴（<b>↓</b>），被佔領後則僅對敵軍減速並顯示該陣營色向下箭嘴。<br>
+          • <b>➹ 先鋒營</b>：開局 14 兵，+5/5秒（上限 60），派出部隊享 <b>1.5 倍行軍速度</b>並附帶疾行尾跡。<br>
+          • <b>🏯 中央關隘</b>：開局 50 中立守軍，佔領後 +8/7.5秒（上限 160），周圍為<b>純圓形兵法墨跡虛線圈</b>（長劃—短點虛線，中立為深炭墨色、佔領後轉為陣營色；直徑上限為戰場寬度 68%，保留左右側翼繞行走廊）。每 5 秒（無論中立或已佔領）對圈內最多 2 支非友軍部隊發射哨戒箭矢各削減 <b>5 兵</b>；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。
+        </div>
+        <div class="sub-box">
+          <strong>👆 操作與支援手勢</strong><br>
+          • <b>單擊己方</b>：選取／取消選取；<b>派兵後自動取消選取</b>。<br>
+          • <b>單擊敵方／中立</b>：依底部比例（25%–100%）派兵進攻。<br>
+          • <b>支援己方堡</b>：先點選一座或多座己方堡壘，再雙擊或拖曳至目標己方堡即可集火支援並自動取消選取；未選取其他己方堡時雙擊己方堡則全選己方所有堡壘。<br>
+          • <b>補給線</b>：選取己方堡壘後按「補給線」，再點目標己方堡壘建立每 5 秒自動輸送。
+        </div>
+        <div class="sub-box">
+          <strong>🏆 壓倒性勝利與自訂地圖</strong><br>
+          • 開局滿 20 秒後，己方同時掌握總兵力 ≥ 85% 與堡壘數 ≥ 75% 並持續 2.5 秒，自動暫停詢問是否宣告勝利或繼續掃蕩全圖。<br>
+          • 自訂地圖支援無對稱／上下對稱／四向對稱、雙指捏合縮放盾牌／關隘範圍圈，並在點「開始」或「試玩」後再選擇電腦難度。
+        </div>
+      </div>
+      <div class="card-footer">
+        <button id="closeRulesBtn" type="button" class="btn btn-primary btn-lg">我知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Same-Map Restart Confirm Modal -->
+  <div id="restartModal" class="modal-backdrop">
+    <div class="card" style="max-width:320px; text-align:center;">
+      <div class="card-body" style="padding:18px 16px;">
+        <div style="font-size:26px; margin-bottom:6px;">↻</div>
+        <h2 style="margin:0 0 6px; font-size:17px; font-weight:900;">同圖重開本局？</h2>
+        <p style="margin:0; font-size:12px; color:#5a4d3e; font-weight:700;">將保留完全相同的六角地圖佈局與設定重新開戰。</p>
+      </div>
+      <div class="card-footer">
+        <div class="grid-2">
+          <button id="cancelRestartBtn" type="button" class="btn">取消</button>
+          <button id="confirmRestartBtn" type="button" class="btn btn-danger">確定重開</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overwhelming Advantage Modal (#overwhelmModal) -->
+  <div id="overwhelmModal" class="modal-backdrop">
+    <div class="card" style="max-width:340px; text-align:center;">
+      <div class="card-body" style="padding:18px 16px;">
+        <div style="font-size:28px; margin-bottom:4px;">🏆</div>
+        <h2 style="margin:0 0 6px; font-size:17px; font-weight:900;">壓倒性優勢・戰局已定</h2>
+        <p id="ovDesc" style="margin:0 0 12px; font-size:12px; color:#5a4d3e; font-weight:700;"></p>
+        <div class="grid-2">
+          <div class="sub-box">
+            <div style="font-size:10px; font-weight:800; color:#6c5d4c;">己方兵力佔比</div>
+            <div id="ovTroopPct" style="font-size:18px; font-weight:900; color:#1e4e79;">85%</div>
+          </div>
+          <div class="sub-box">
+            <div style="font-size:10px; font-weight:800; color:#6c5d4c;">己方堡壘佔比</div>
+            <div id="ovFortPct" style="font-size:18px; font-weight:900; color:#2d6a4f;">75%</div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <button id="ovWinBtn" type="button" class="btn btn-success btn-lg">🏆 宣告勝利（完結）</button>
+        <button id="ovContBtn" type="button" class="btn btn-lg" style="padding:9px;">⚔ 繼續掃蕩全圖</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Endgame Result Modal (#resultModal) -->
+  <div id="resultModal" class="modal-backdrop">
+    <div class="card">
+      <div class="card-body" style="text-align:center;">
+        <span id="endBadge" class="badge" style="background:#2E6F40; color:#ffffff;">勝利</span>
+        <h2 id="endTitle" style="margin:6px 0 2px; font-size:21px; font-weight:900;">戰役勝利</h2>
+        <div id="endSub" style="font-size:12px; font-weight:700; color:#6c5d4c; margin-bottom:10px;"></div>
+        <div class="sub-box" style="margin-bottom:10px; display:flex; justify-content:space-around; font-size:12px;">
+          <div><div style="font-size:10px; color:#6c5d4c;">對戰時間</div><strong id="endTime">00:00</strong></div>
+          <div><div style="font-size:10px; color:#6c5d4c;">最高總兵力</div><strong id="endPeak">25</strong></div>
+          <div><div style="font-size:10px; color:#6c5d4c;">佔領堡壘</div><strong id="endForts">0/0</strong></div>
+        </div>
+        <div class="sub-box" style="text-align:left;">
+          <div class="row-between" style="margin-bottom:6px;">
+            <span style="font-size:11px; font-weight:900;">各陣營總兵力走勢</span>
+            <div id="trendLegend" class="row" style="flex-wrap:wrap; gap:6px; font-size:10px; font-weight:800;"></div>
+          </div>
+          <canvas id="trendCanvas" style="width:100%; height:128px; display:block;"></canvas>
+        </div>
+      </div>
+      <div class="card-footer">
+        <button id="endSaveMapBtn" type="button" class="btn btn-gold btn-lg" style="padding:9px;">💾 儲存為自訂地圖</button>
+        <div id="endDefeatRow" class="grid-2">
+          <button id="endReplayBtn" type="button" class="btn btn-success" style="padding:9px;">↻ 同圖再戰</button>
+          <button id="endNewBtn" type="button" class="btn btn-primary" style="padding:9px;">⚔ 新一局</button>
+        </div>
+        <div id="endBottomRow" class="grid-2">
+          <button id="endEditBtn" type="button" class="btn" style="padding:8px; display:none;">✏ 返回編輯</button>
+          <button id="endHomeBtn" type="button" class="btn" style="padding:8px;">🏠 返回主頁</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      window.onerror = function (msg) {
+        const b = document.getElementById('errBanner');
+        const m = document.getElementById('errMsg');
+        if (b && m) {
+          m.textContent = '系統提示：' + String(msg || '執行異常');
+          b.style.display = 'flex';
+        }
+        return false;
+      };
+
+      const memStore = {};
+      function safeGet(k) {
+        try { return window.localStorage.getItem(k); }
+        catch (_) { return Object.prototype.hasOwnProperty.call(memStore, k) ? memStore[k] : null; }
+      }
+      function safeSet(k, v) {
+        memStore[k] = String(v);
+        try { window.localStorage.setItem(k, String(v)); } catch (_) {}
+      }
+
+      const FACTIONS = [
+        { id: 'blue',   name: '海軍藍', short: '海軍藍', color: '#1F4E78', rgb: '31, 78, 120' },
+        { id: 'red',    name: '丹砂紅', short: '丹砂紅', color: '#A62C2B', rgb: '166, 44, 43' },
+        { id: 'green',  name: '森嶺綠', short: '森嶺綠', color: '#2E6B4E', rgb: '46, 107, 78' },
+        { id: 'yellow', name: '沙丘黃', short: '沙丘黃', color: '#B5851E', rgb: '181, 133, 30' }
+      ];
+      const NEUTRAL = { id: 'neutral', name: '中立', short: '中立', color: '#8c7d65', rgb: '44, 34, 24' };
+
+      // Dynamic map fort counts scaled by AI opponent count (1 AI = 2P, 2 AI = 3P, 3 AI = 4P)
+      const MAP_SIZE_MATRIX = {
+        1: { small: 6,  medium: 9,  large: 13 },
+        2: { small: 8,  medium: 12, large: 16 },
+        3: { small: 10, medium: 15, large: 20 }
+      };
+      const MAP_SIZE_META = {
+        small:  { prefix: '小', maxSp: 2 },
+        medium: { prefix: '中', maxSp: 3 },
+        large:  { prefix: '大', maxSp: 4 }
+      };
+
+      // Shield Fort defense bonus: +25% defense -> 4 attackers eliminate 3 defenders (effective attack = 0.75)
+      const SHIELD_ATK_EFF = 0.75;
+      const SHIELD_DEF_MULT = 1 / SHIELD_ATK_EFF;
+
+      const AI_DIFFS = {
+        easy:   { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false },
+        normal: { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false },
+        hard:   { label: '困難', interval: 1.45, minRatio: 0.48, maxRatio: 0.92, aggro: 0.90, reinforce: true,  defend: true,  coord: true  }
+      };
+
+      const PRODUCTION_INTERVAL = 5.0;
+      const CITADEL_PROD_INTERVAL = 7.5;
+      const CITADEL_SENTRY_INTERVAL = 5.0;
+      const FORT_COOLDOWN = 2.0;
+      const STORAGE_KEY = 'hex_combat_map_custom_v1';
+      const RANDOM_RANGE_VARIANTS = [0.9, 1.0, 1.1];
+      const SPEED_STEPS = [1.0, 1.5, 2.0];
+
+      const $ = id => document.getElementById(id);
+      const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const normScale = s => { const n = Number(s); return Number.isFinite(n) ? Math.round(clamp(n, 0.45, 2.2) * 100) / 100 : 1.0; };
+      const getFactionMeta = id => FACTIONS.find(f => f.id === id) || NEUTRAL;
+
+      function getCurrentMapConfig() {
+        const aiCnt = clamp(config.aiCount, 1, 3);
+        const szKey = MAP_SIZE_META[config.mapSize] ? config.mapSize : 'medium';
+        const row = MAP_SIZE_MATRIX[aiCnt] || MAP_SIZE_MATRIX[1];
+        return {
+          total: row[szKey],
+          maxSp: MAP_SIZE_META[szKey].maxSp,
+          prefix: MAP_SIZE_META[szKey].prefix
+        };
+      }
+
+      // ==========================================
+      // 1. Canvas, Antique Parchment Background & Responsive Scaling
+      // ==========================================
+      let canvas = null, ctx = null, bgCanvas = null;
+      let wrapW = 390, wrapH = 680;
+      const playRect = { x: 8, y: 8, w: 374, h: 664 };
+      let playScale = 500;
+      let baseUnit = 1.0;
+
+      function toPxX(nx) { return playRect.x + playRect.w * nx; }
+      function toPxY(ny) { return playRect.y + playRect.h * ny; }
+      function toNormX(px) { return (px - playRect.x) / Math.max(1, playRect.w); }
+      function toNormY(py) { return (py - playRect.y) / Math.max(1, playRect.h); }
+
+      function getFortSpec(type) {
+        const u = baseUnit;
+        if (type === 'capital')  return { r: 22.5 * u, rate: 6, cap: 80,  name: '初始主堡' };
+        if (type === 'small')    return { r: 18 * u,   rate: 4, cap: 50,  name: '小型據點' };
+        if (type === 'medium')   return { r: 21 * u,   rate: 6, cap: 70,  name: '中型據點' };
+        if (type === 'shield')   return { r: 20 * u,   rate: 4, cap: 55,  name: '盾牌堡' };
+        if (type === 'vanguard') return { r: 21 * u,   rate: 5, cap: 60,  name: '先鋒營' };
+        if (type === 'citadel')  return { r: 26 * u,   rate: 8, cap: 160, name: '中央關隘' };
+        return { r: 19 * u, rate: 4, cap: 50, name: '據點' };
+      }
+
+      function getShieldRange(f) {
+        return playScale * 0.189 * normScale(f.rangeScale);
+      }
+
+      function getCitadelRange(f) {
+        const rawRadius = playScale * 0.1989 * normScale(f.rangeScale);
+        const maxFlankSafeRadius = playRect.w * 0.34;
+        return Math.min(rawRadius, maxFlankSafeRadius);
+      }
+
+      function getEffectiveRange(f) {
+        if (!f) return 0;
+        if (f.type === 'shield') return getShieldRange(f);
+        if (f.type === 'citadel') return getCitadelRange(f);
+        return 0;
+      }
+
+      function getBaseSpeed() { return playScale * 0.055; }
+      function getVanguardSpeed() { return playScale * 0.0825; } // +50% march speed
+
+      function segmentIntersectsCircle(x1, y1, x2, y2, cx, cy, r) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const lenSq = dx * dx + dy * dy;
+        if (lenSq < 1e-6) return Math.hypot(cx - x1, cy - y1) <= r;
+        const t = clamp(((cx - x1) * dx + (cy - y1) * dy) / lenSq, 0, 1);
+        const px = x1 + t * dx, py = y1 + t * dy;
+        return Math.hypot(cx - px, cy - py) <= r;
+      }
+
+      function buildBgCache() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        bgCanvas = document.createElement('canvas');
+        bgCanvas.width = Math.max(1, Math.floor(wrapW * dpr));
+        bgCanvas.height = Math.max(1, Math.floor(wrapH * dpr));
+        const g = bgCanvas.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const grad = g.createRadialGradient(wrapW * 0.5, wrapH * 0.5, 20, wrapW * 0.5, wrapH * 0.5, Math.max(wrapW, wrapH) * 0.75);
+        grad.addColorStop(0, '#f3ead8');
+        grad.addColorStop(0.72, '#ede0c6');
+        grad.addColorStop(1, '#e8dbc3');
+        g.fillStyle = grad;
+        g.fillRect(0, 0, wrapW, wrapH);
+
+        // Tactile paper grain fibers
+        g.fillStyle = 'rgba(44, 36, 29, 0.032)';
+        const grainCount = Math.min(900, Math.floor((wrapW * wrapH) / 420));
+        for (let i = 0; i < grainCount; i++) {
+          const gx = ((i * 73 + 19) % 997) / 997 * wrapW;
+          const gy = ((i * 137 + 41) % 991) / 991 * wrapH;
+          g.fillRect(gx, gy, (i % 2) + 1, 1);
+        }
+
+        // Subtle static coordinate grid lines
+        g.strokeStyle = 'rgba(44, 36, 29, 0.08)';
+        g.lineWidth = 1;
+        const step = 36;
+        for (let x = step; x < wrapW; x += step) {
+          g.beginPath(); g.moveTo(x, 0); g.lineTo(x, wrapH); g.stroke();
+        }
+        for (let y = step; y < wrapH; y += step) {
+          g.beginPath(); g.moveTo(0, y); g.lineTo(wrapW, y); g.stroke();
+        }
+
+        // Faint tactical compass & hexagon watermark on landing screen
+        if (game.mode === 'home') {
+          const cx = wrapW * 0.5, cy = wrapH * 0.5;
+          const wr = Math.min(wrapW, wrapH) * 0.34;
+          g.save();
+          g.strokeStyle = 'rgba(44, 36, 29, 0.06)';
+          g.lineWidth = 1.5;
+          g.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = -Math.PI / 2 + i * (Math.PI / 3);
+            const px = cx + Math.cos(a) * wr, py = cy + Math.sin(a) * wr;
+            if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+          }
+          g.closePath();
+          g.stroke();
+          g.beginPath();
+          g.arc(cx, cy, wr * 0.78, 0, Math.PI * 2);
+          g.stroke();
+          g.beginPath();
+          g.moveTo(cx - wr * 0.92, cy); g.lineTo(cx + wr * 0.92, cy);
+          g.moveTo(cx, cy - wr * 0.92); g.lineTo(cx, cy + wr * 0.92);
+          g.stroke();
+          g.restore();
+        }
+
+        const m = 8, tk = 14;
+        g.strokeStyle = 'rgba(44, 36, 29, 0.28)';
+        g.lineWidth = 1.2;
+        g.strokeRect(m, m, Math.max(10, wrapW - m * 2), Math.max(10, wrapH - m * 2));
+        g.strokeStyle = '#2c241d';
+        g.lineWidth = 2.0;
+        [[m, m, 1, 1], [wrapW - m, m, -1, 1], [m, wrapH - m, 1, -1], [wrapW - m, wrapH - m, -1, -1]].forEach(([x0, y0, dx, dy]) => {
+          g.beginPath();
+          g.moveTo(x0 + dx * tk, y0); g.lineTo(x0, y0); g.lineTo(x0, y0 + dy * tk);
+          g.stroke();
+        });
+      }
+
+      function syncEntitiesAfterResize() {
+        for (const f of game.fortresses) {
+          f.x = toPxX(f.nx);
+          f.y = toPxY(f.ny);
+          f.r = getFortSpec(f.type).r;
+        }
+        for (const tr of game.troops) {
+          tr.x = toPxX(tr.nx);
+          tr.y = toPxY(tr.ny);
+          const dst = game.fortresses.find(f => f.id === tr.toId);
+          if (dst) { tr.tx = dst.x; tr.ty = dst.y; }
+        }
+        for (const ar of game.arrows) {
+          ar.x1 = toPxX(ar.nx1); ar.y1 = toPxY(ar.ny1);
+          ar.x2 = toPxX(ar.nx2); ar.y2 = toPxY(ar.ny2);
+        }
+      }
+
+      function resizeCanvas() {
+        const wrap = $('canvasWrap');
+        if (!wrap || !canvas || !ctx) return;
+        wrapW = Math.max(320, wrap.clientWidth || window.innerWidth || 390);
+        wrapH = Math.max(340, wrap.clientHeight || window.innerHeight || 680);
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(wrapW * dpr);
+        canvas.height = Math.floor(wrapH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const pad = 10;
+        const availW = Math.max(280, wrapW - pad * 2);
+        const availH = Math.max(280, wrapH - pad * 2);
+        const maxPlayW = Math.min(availW, availH * 1.18);
+        playRect.w = maxPlayW;
+        playRect.h = availH;
+        playRect.x = (wrapW - playRect.w) * 0.5;
+        playRect.y = pad;
+
+        playScale = Math.sqrt(playRect.w * playRect.h);
+        baseUnit = clamp(playScale / 500, 0.72, 1.38);
+
+        buildBgCache();
+        syncEntitiesAfterResize();
+        if (game.mode === 'editor') updateEditorUI();
+        renderFrame();
+      }
+
+      // ==========================================
+      // 2. Configuration & Game State
+      // ==========================================
+      const config = {
+        playerFaction: 'blue',
+        aiCount: 1,
+        difficulty: 'easy',
+        mapSize: 'medium',
+        shieldCount: null,
+        vanguardCount: null,
+        citadelMode: 'random'
+      };
+
+      const game = {
+        mode: 'home',
+        paused: false,
+        ended: false,
+        speed: 1.0,
+        elapsed: 0,
+        nextTroopUid: 1,
+        factions: [],
+        fortresses: [],
+        troops: [],
+        arrows: [],
+        effects: [],
+        selectedIds: new Set(),
+        dispatchRatio: 0.5,
+        supplyMode: false,
+        history: [],
+        historyTimer: 0,
+        peakPlayerTroops: 25,
+        ovTimer: 0,
+        ovDismissed: false,
+        initialMapSnapshot: null,
+        launchedFromEditor: false
+      };
+
+      const pendingLaunch = { mapObj: null, fromEditor: false, difficulty: 'easy', playerFaction: 'blue' };
+      let saveMapSource = 'match';
+      let codeMode = 'export';
+
+      const ptr = {
+        active: false, id: null, startX: 0, startY: 0, x: 0, y: 0,
+        downFort: null, dragging: false, lastTapId: null, lastTapTime: 0
+      };
+
+      const BRUSHES = [
+        { id: 'player',   label: '玩家主堡', type: 'capital',  owner: 'player',  troops: 25 },
+        { id: 'ai1',      label: '電腦1',    type: 'capital',  owner: 'ai1',     troops: 25 },
+        { id: 'ai2',      label: '電腦2',    type: 'capital',  owner: 'ai2',     troops: 25 },
+        { id: 'ai3',      label: '電腦3',    type: 'capital',  owner: 'ai3',     troops: 25 },
+        { id: 'small',    label: '小中立',   type: 'small',    owner: 'neutral', troops: 10 },
+        { id: 'medium',   label: '中中立',   type: 'medium',   owner: 'neutral', troops: 16 },
+        { id: 'shield',   label: '🛡️盾牌堡', type: 'shield',   owner: 'neutral', troops: 14 },
+        { id: 'vanguard', label: '➹先鋒營', type: 'vanguard', owner: 'neutral', troops: 14 },
+        { id: 'citadel',  label: '🏯關隘',   type: 'citadel',  owner: 'neutral', troops: 50 },
+        { id: 'move',     label: '✋移動',   type: null,       owner: null,      troops: 0  }
+      ];
+
+      const editor = {
+        mapId: null, mapName: '自訂六角戰場', brush: 'small', symmetry: 'none',
+        nodes: [], selectedIdx: -1, dragging: false, dragOffsetX: 0, dragOffsetY: 0,
+        pointers: new Map(), pinchActive: false, pinchNodeIdx: -1,
+        pinchStartDist: 0, pinchStartScale: 1.0, pinchFlash: 0
+      };
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
+      }
+
+      // ==========================================
+      // 3. Home Screen Settings Rendering
+      // ==========================================
+      function getMaxSpecialPerType() {
+        return getCurrentMapConfig().maxSp;
+      }
+
+      function renderHomeSettings() {
+        const fg = $('factionGrid');
+        if (fg) {
+          fg.querySelectorAll('button[data-faction]').forEach(b => {
+            const id = b.getAttribute('data-faction');
+            const fMeta = getFactionMeta(id);
+            const active = id === config.playerFaction;
+            if (active) {
+              b.style.background = fMeta.color;
+              b.style.borderColor = fMeta.color;
+              b.style.color = '#ffffff';
+            } else {
+              b.style.background = '#f7f1e3';
+              b.style.borderColor = fMeta.color;
+              b.style.color = fMeta.color;
+            }
+          });
+        }
+
+        const ag = $('aiCountGrid');
+        if (ag) {
+          ag.querySelectorAll('button[data-aicount]').forEach(b => {
+            const cnt = Number(b.getAttribute('data-aicount'));
+            b.className = 'btn btn-sm' + (cnt === config.aiCount ? ' btn-active' : '');
+          });
+        }
+
+        const dg = $('diffGrid');
+        if (dg) {
+          dg.querySelectorAll('button[data-diff]').forEach(b => {
+            const d = b.getAttribute('data-diff');
+            b.className = 'btn btn-sm' + (d === config.difficulty ? ' btn-active' : '');
+          });
+        }
+
+        const sg = $('sizeGrid');
+        const aiRow = MAP_SIZE_MATRIX[clamp(config.aiCount, 1, 3)] || MAP_SIZE_MATRIX[1];
+        if (sg) {
+          sg.querySelectorAll('button[data-size]').forEach(b => {
+            const s = b.getAttribute('data-size');
+            const meta = MAP_SIZE_META[s] || MAP_SIZE_META.medium;
+            b.textContent = `${meta.prefix} (${aiRow[s]}堡)`;
+            b.className = 'btn btn-sm' + (s === config.mapSize ? ' btn-active' : '');
+          });
+        }
+
+        const maxSp = getMaxSpecialPerType();
+        if (config.shieldCount !== null) config.shieldCount = clamp(config.shieldCount, 0, maxSp);
+        if (config.vanguardCount !== null) config.vanguardCount = clamp(config.vanguardCount, 0, maxSp);
+
+        const sCap = $('shieldCapLabel');
+        if (sCap) sCap.textContent = `(0–${maxSp})`;
+        const vCap = $('vanCapLabel');
+        if (vCap) vCap.textContent = `(0–${maxSp})`;
+
+        const sRand = $('shieldRandBtn');
+        const sVal = $('shieldValLabel');
+        if (sRand && sVal) {
+          const isRand = config.shieldCount === null;
+          sRand.className = 'pill-mini' + (isRand ? ' active' : '');
+          sVal.textContent = isRand ? '隨機' : String(config.shieldCount);
+        }
+
+        const vRand = $('vanRandBtn');
+        const vVal = $('vanValLabel');
+        if (vRand && vVal) {
+          const isRand = config.vanguardCount === null;
+          vRand.className = 'pill-mini' + (isRand ? ' active' : '');
+          vVal.textContent = isRand ? '隨機' : String(config.vanguardCount);
+        }
+
+        const cSeg = $('citadelSeg');
+        if (cSeg) {
+          cSeg.querySelectorAll('button[data-cit]').forEach(b => {
+            const v = b.getAttribute('data-cit');
+            const isActive = v === config.citadelMode;
+            if (v === 'random') b.className = 'pill-mini' + (isActive ? ' active' : '');
+            else b.className = 'pill-circle' + (isActive ? ' active' : '');
+          });
+        }
+      }
+
+      // ==========================================
+      // 4. Custom Map Library & Encoding
+      // ==========================================
+      const VALID_TYPES = new Set(['capital', 'small', 'medium', 'shield', 'vanguard', 'citadel']);
+      const VALID_OWNERS = new Set(['player', 'ai1', 'ai2', 'ai3', 'neutral']);
+
+      function normalizeNode(n) {
+        const type = VALID_TYPES.has(n && n.type) ? n.type : 'small';
+        const owner = VALID_OWNERS.has(n && n.owner) ? n.owner : 'neutral';
+        return {
+          nx: clamp(Number(n && n.nx) || 0.5, 0.05, 0.95),
+          ny: clamp(Number(n && n.ny) || 0.5, 0.05, 0.95),
+          type,
+          owner,
+          troops: clamp(Math.round(Number(n && n.troops) || 10), 1, 160),
+          rangeScale: (type === 'shield' || type === 'citadel') ? normScale(n && n.rangeScale) : 1.0
+        };
+      }
+
+      const SAMPLE_MAP = {
+        id: 'sample_hex_citadel',
+        name: '六角雙橋關隘',
+        nodes: [
+          { nx: 0.22, ny: 0.84, type: 'capital',  owner: 'player',  troops: 25, rangeScale: 1.0 },
+          { nx: 0.78, ny: 0.16, type: 'capital',  owner: 'ai1',     troops: 25, rangeScale: 1.0 },
+          { nx: 0.22, ny: 0.62, type: 'small',    owner: 'neutral', troops: 10, rangeScale: 1.0 },
+          { nx: 0.78, ny: 0.38, type: 'small',    owner: 'neutral', troops: 10, rangeScale: 1.0 },
+          { nx: 0.76, ny: 0.74, type: 'vanguard', owner: 'neutral', troops: 14, rangeScale: 1.0 },
+          { nx: 0.24, ny: 0.26, type: 'vanguard', owner: 'neutral', troops: 14, rangeScale: 1.0 },
+          { nx: 0.34, ny: 0.50, type: 'shield',   owner: 'neutral', troops: 14, rangeScale: 1.0 },
+          { nx: 0.66, ny: 0.50, type: 'shield',   owner: 'neutral', troops: 14, rangeScale: 1.0 },
+          { nx: 0.50, ny: 0.50, type: 'citadel',  owner: 'neutral', troops: 50, rangeScale: 1.0 }
+        ]
+      };
+
+      function loadCustomMaps() {
+        const raw = safeGet(STORAGE_KEY);
+        if (!raw) {
+          const init = [SAMPLE_MAP];
+          safeSet(STORAGE_KEY, JSON.stringify(init));
+          return init;
+        }
+        try {
+          const arr = JSON.parse(raw);
+          if (!Array.isArray(arr)) return [SAMPLE_MAP];
+          return arr.map((m, idx) => ({
+            id: String(m.id || ('map_' + idx)),
+            name: String(m.name || '未命名地圖').slice(0, 20),
+            nodes: Array.isArray(m.nodes) ? m.nodes.map(normalizeNode) : []
+          }));
+        } catch (_) {
+          return [SAMPLE_MAP];
+        }
+      }
+
+      function saveCustomMaps(list) {
+        safeSet(STORAGE_KEY, JSON.stringify(list));
+      }
+
+      function encodeMapCode(mapObj) {
+        const payload = {
+          v: 1,
+          n: mapObj.name,
+          f: mapObj.nodes.map(x => [
+            Math.round(x.nx * 1000) / 1000,
+            Math.round(x.ny * 1000) / 1000,
+            x.type, x.owner, x.troops,
+            Math.round(normScale(x.rangeScale) * 100) / 100
+          ])
+        };
+        return 'HEXMAP1:' + JSON.stringify(payload);
+      }
+
+      function decodeMapCode(str) {
+        const s = String(str || '').trim();
+        const jsonPart = s.startsWith('HEXMAP1:') ? s.slice(8) : (s.startsWith('TPMAP1:') ? s.slice(7) : s);
+        const obj = JSON.parse(jsonPart);
+        if (!obj || !Array.isArray(obj.f) || obj.f.length < 2) throw new Error('代碼格式錯誤或堡壘不足');
+        const nodes = obj.f.slice(0, 30).map(arr => normalizeNode({
+          nx: arr[0], ny: arr[1], type: arr[2], owner: arr[3], troops: arr[4], rangeScale: arr[5]
+        }));
+        return { id: 'map_' + Date.now(), name: String(obj.n || '匯入地圖').slice(0, 20), nodes };
+      }
+
+      function openSaveMapModal(source) {
+        saveMapSource = source;
+        $('saveMapNameInput').value = source === 'editor' ? (editor.mapName || '自訂六角戰場') : ('六角戰報 ' + formatTime(game.elapsed));
+        $('saveMapModal').style.display = 'flex';
+      }
+
+      function openCodeModal(mode, mapObj) {
+        codeMode = mode;
+        $('mapCodeMsg').textContent = '';
+        if (mode === 'export' && mapObj) {
+          $('mapCodeTitle').textContent = '📤 匯出地圖代碼';
+          $('mapCodeText').value = encodeMapCode(mapObj);
+          $('mapCodeText').readOnly = true;
+          $('confirmCodeBtn').textContent = '複製代碼';
+        } else {
+          $('mapCodeTitle').textContent = '📥 匯入地圖代碼';
+          $('mapCodeText').value = '';
+          $('mapCodeText').readOnly = false;
+          $('confirmCodeBtn').textContent = '確認匯入';
+        }
+        $('mapCodeModal').style.display = 'flex';
+      }
+
+      function openLaunchCustomModal(mapObj, fromEditor) {
+        if (!mapObj || !Array.isArray(mapObj.nodes) || mapObj.nodes.length < 2) {
+          showToast('地圖至少需要 2 座堡壘');
+          return;
+        }
+        if (!mapObj.nodes.some(n => n.owner === 'player')) {
+          showToast('地圖必須包含至少 1 座玩家主堡');
+          return;
+        }
+        pendingLaunch.mapObj = mapObj;
+        pendingLaunch.fromEditor = Boolean(fromEditor);
+        pendingLaunch.difficulty = config.difficulty;
+        pendingLaunch.playerFaction = config.playerFaction;
+
+        const aiSet = new Set(mapObj.nodes.filter(n => n.owner.startsWith('ai')).map(n => n.owner));
+        const pTotal = 1 + Math.max(1, aiSet.size);
+        $('launchTitle').textContent = fromEditor ? '試玩出戰設定' : '選擇出戰難度';
+        $('launchMapName').textContent = mapObj.name || '自訂六角戰場';
+        $('launchMapMeta').textContent = `${pTotal} 人 · 共 ${mapObj.nodes.length} 座堡壘`;
+        renderLaunchModalOptions();
+        $('preBattleModal').style.display = 'flex';
+      }
+
+      function renderLaunchModalOptions() {
+        const dg = $('launchDiffGrid');
+        dg.innerHTML = '';
+        Object.keys(AI_DIFFS).forEach(k => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-sm' + (pendingLaunch.difficulty === k ? ' btn-active' : '');
+          btn.textContent = AI_DIFFS[k].label;
+          btn.onclick = () => { pendingLaunch.difficulty = k; renderLaunchModalOptions(); };
+          dg.appendChild(btn);
+        });
+
+        const fg = $('launchFactionGrid');
+        fg.innerHTML = '';
+        FACTIONS.forEach(f => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-xs';
+          const active = pendingLaunch.playerFaction === f.id;
+          btn.style.background = active ? f.color : '#f7f1e3';
+          btn.style.borderColor = f.color;
+          btn.style.color = active ? '#ffffff' : f.color;
+          btn.textContent = f.name;
+          btn.onclick = () => { pendingLaunch.playerFaction = f.id; renderLaunchModalOptions(); };
+          fg.appendChild(btn);
+        });
+      }
+
+      function renderMapLibrary() {
+        const listEl = $('mapLibraryList');
+        if (!listEl) return;
+        const maps = loadCustomMaps();
+        listEl.innerHTML = '';
+        if (!maps.length) {
+          listEl.innerHTML = '<div style="text-align:center; padding:24px; color:#6c5d4c; font-weight:800; font-size:13px;">尚無自訂地圖，請點擊上方「＋ 新建地圖」</div>';
+          return;
+        }
+        maps.forEach(m => {
+          const aiSet = new Set(m.nodes.filter(n => n.owner.startsWith('ai')).map(n => n.owner));
+          const pTotal = 1 + Math.max(1, aiSet.size);
+          const card = document.createElement('div');
+          card.className = 'sub-box';
+          card.innerHTML = `
+            <div class="row-between" style="margin-bottom:7px;">
+              <div>
+                <div style="font-size:14px; font-weight:900; color:#2c241d;">${m.name}</div>
+                <div style="font-size:11px; font-weight:700; color:#6c5d4c;">${pTotal} 人 · ${m.nodes.length} 座堡壘</div>
+              </div>
+              <button type="button" class="btn btn-sm btn-primary" data-act="play">▶ 開始</button>
+            </div>
+            <div class="grid-3">
+              <button type="button" class="btn btn-xs" data-act="edit">✏ 編輯</button>
+              <button type="button" class="btn btn-xs" data-act="export">📤 匯出代碼</button>
+              <button type="button" class="btn btn-xs btn-danger" data-act="del">🗑 刪除</button>
+            </div>
+          `;
+          card.querySelector('[data-act="play"]').onclick = () => openLaunchCustomModal(m, false);
+          card.querySelector('[data-act="edit"]').onclick = () => {
+            $('customLibModal').style.display = 'none';
+            game.launchedFromEditor = false;
+            openEditor(m);
+          };
+          card.querySelector('[data-act="export"]').onclick = () => openCodeModal('export', m);
+          card.querySelector('[data-act="del"]').onclick = () => {
+            const next = loadCustomMaps().filter(x => x.id !== m.id);
+            saveCustomMaps(next);
+            renderMapLibrary();
+            showToast('已刪除地圖：' + m.name);
+          };
+          listEl.appendChild(card);
+        });
+      }
+
+      // ==========================================
+      // 5. Fair & Evenly Distributed Procedural Map Generation
+      // ==========================================
+      function createFort(id, nx, ny, type, owner, troops, rangeScale) {
+        const spec = getFortSpec(type);
+        return {
+          id, nx: clamp(nx, 0.05, 0.95), ny: clamp(ny, 0.05, 0.95),
+          x: toPxX(nx), y: toPxY(ny), r: spec.r,
+          type, owner, troops, rate: spec.rate, cap: spec.cap,
+          rangeScale: (type === 'shield' || type === 'citadel') ? normScale(rangeScale) : 1.0,
+          prodProgress: 0, sentryProgress: 0, prodPulse: 0, shotFlash: 0, cooldown: 0, supplyTargetId: null
+        };
+      }
+
+      function rollRandomRangeScale(type) {
+        if (type !== 'shield' && type !== 'citadel') return 1.0;
+        return RANDOM_RANGE_VARIANTS[Math.floor(Math.random() * RANDOM_RANGE_VARIANTS.length)];
+      }
+
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function buildFactions(aiCount) {
+        const pMeta = getFactionMeta(config.playerFaction);
+        const others = FACTIONS.filter(f => f.id !== pMeta.id);
+        const list = [{ id: pMeta.id, name: pMeta.name, short: pMeta.short, color: pMeta.color, isPlayer: true, eliminated: false, aiTimer: 0 }];
+        const cnt = clamp(aiCount, 1, 3);
+        for (let i = 0; i < cnt; i++) {
+          const f = others[i];
+          list.push({ id: f.id, name: f.name, short: f.short, color: f.color, isPlayer: false, eliminated: false, aiTimer: 1.5 + Math.random() * 1.4 });
+        }
+        return list;
+      }
+
+      function resolveMapSlotCounts() {
+        const totalPlayers = 1 + clamp(config.aiCount, 1, 3);
+        const mapCfg = getCurrentMapConfig();
+        const totalForts = mapCfg.total;
+        let rem = Math.max(0, totalForts - totalPlayers);
+
+        let wantCitadel = 0;
+        if (rem >= 1) {
+          if (config.citadelMode === '1') wantCitadel = 1;
+          else if (config.citadelMode === '0') wantCitadel = 0;
+          else wantCitadel = Math.random() < 0.65 ? 1 : 0;
+        }
+        rem -= wantCitadel;
+
+        const maxSp = mapCfg.maxSp;
+        let wantShield = config.shieldCount === null
+          ? Math.floor(Math.random() * (Math.min(maxSp, rem) + 1))
+          : clamp(config.shieldCount, 0, Math.min(maxSp, rem));
+        rem -= wantShield;
+
+        let wantVanguard = config.vanguardCount === null
+          ? Math.floor(Math.random() * (Math.min(maxSp, rem) + 1))
+          : clamp(config.vanguardCount, 0, Math.min(maxSp, rem));
+        rem -= wantVanguard;
+
+        return { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantNormal: rem };
+      }
+
+      function buildSingleFairMapCandidate(slotCounts) {
+        const { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantNormal } = slotCounts;
+        const W = playRect.w, H = playRect.h;
+
+        const padX = clamp(30 * baseUnit / W, 0.065, 0.11);
+        const padY = clamp(34 * baseUnit / H, 0.065, 0.11);
+        const usableW = W * (1 - padX * 2);
+        const usableH = H * (1 - padY * 2);
+        const idealDist = 0.72 * Math.sqrt((usableW * usableH) / Math.max(4, totalForts));
+        const minSafeDist = Math.max(48 * baseUnit, idealDist * 0.88);
+
+        const rollTroops = t => {
+          if (t === 'small') return 10 + Math.floor(Math.random() * 3);
+          if (t === 'medium') return 15 + Math.floor(Math.random() * 4);
+          if (t === 'shield') return 14;
+          if (t === 'vanguard') return 14;
+          return 10;
+        };
+
+        const nodes = [];
+        let citadelR = 0;
+
+        if (wantCitadel === 1) {
+          const cScale = rollRandomRangeScale('citadel');
+          const cNode = { x: W * 0.5, y: H * 0.5, type: 'citadel', owner: 'neutral', troops: 50, fixed: true, rangeScale: cScale };
+          citadelR = getCitadelRange(cNode);
+          nodes.push(cNode);
+        }
+
+        const cx = W * 0.5, cy = H * 0.5;
+        const rx = usableW * 0.485;
+        const ry = usableH * 0.485;
+        const baseRot = totalPlayers === 4
+          ? (Math.random() < 0.5 ? Math.PI * 0.25 : 0) + (Math.random() - 0.5) * 0.14
+          : Math.random() * Math.PI * 2;
+        const shuffledFacs = shuffle(game.factions);
+        const homeAngles = [];
+        const homeNodes = [];
+
+        for (let i = 0; i < totalPlayers; i++) {
+          const ang = baseRot + (i * Math.PI * 2) / totalPlayers;
+          homeAngles.push(ang);
+          const hx = clamp(cx + Math.cos(ang) * rx, W * padX, W * (1 - padX));
+          const hy = clamp(cy + Math.sin(ang) * ry, H * padY, H * (1 - padY));
+          const hn = {
+            x: hx, y: hy, type: 'capital', owner: shuffledFacs[i].id, troops: 25,
+            fixed: true, rangeScale: 1.0
+          };
+          nodes.push(hn);
+          homeNodes.push(hn);
+        }
+
+        const pool = [];
+        for (let i = 0; i < wantShield; i++) pool.push('shield');
+        for (let i = 0; i < wantVanguard; i++) pool.push('vanguard');
+        for (let i = 0; i < wantNormal; i++) pool.push(i % 3 === 0 ? 'medium' : 'small');
+
+        const starterDirSign = Math.random() < 0.5 ? 1 : -1;
+        const starterAngleOffset = starterDirSign * clamp(0.46 - totalPlayers * 0.04, 0.28, 0.42);
+        const starterRadiusRatio = 0.62;
+        for (let i = 0; i < totalPlayers; i++) {
+          if (pool.length === 0) break;
+          let sIdx = pool.indexOf('small');
+          if (sIdx < 0) sIdx = pool.indexOf('medium');
+          const pickedType = sIdx >= 0 ? pool.splice(sIdx, 1)[0] : pool.shift();
+
+          const sAng = homeAngles[i] + starterAngleOffset;
+          let sx = cx + Math.cos(sAng) * rx * starterRadiusRatio;
+          let sy = cy + Math.sin(sAng) * ry * starterRadiusRatio;
+          const dCenter = Math.hypot(sx - cx, sy - cy);
+          const safeCenterR = citadelR > 0 ? citadelR + 28 * baseUnit : 56 * baseUnit;
+          if (dCenter < safeCenterR && dCenter > 0.01) {
+            const boost = safeCenterR / dCenter;
+            sx = cx + (sx - cx) * boost;
+            sy = cy + (sy - cy) * boost;
+          }
+          sx = clamp(sx, W * padX, W * (1 - padX));
+          sy = clamp(sy, H * padY, H * (1 - padY));
+          nodes.push({
+            x: sx, y: sy,
+            type: pickedType,
+            owner: 'neutral',
+            troops: rollTroops(pickedType),
+            fixed: false,
+            rangeScale: rollRandomRangeScale(pickedType)
+          });
+        }
+
+        const typeCounts = {};
+        for (const t of pool) typeCounts[t] = (typeCounts[t] || 0) + 1;
+
+        const symRings = [];
+        const leftoverSingles = [];
+        Object.keys(typeCounts).forEach(t => {
+          let cnt = typeCounts[t];
+          for (let k = 0; k < 10 && cnt >= totalPlayers; k++) {
+            symRings.push(t);
+            cnt -= totalPlayers;
+          }
+          for (let k = 0; k < cnt; k++) {
+            leftoverSingles.push(t);
+          }
+        });
+
+        for (const ringType of symRings) {
+          const ringTroops = rollTroops(ringType);
+          const ringScale = rollRandomRangeScale(ringType);
+          let bestCand = null, bestScore = -1;
+          for (let attempt = 0; attempt < 22; attempt++) {
+            const candAng = baseRot + (Math.random() - 0.5) * ((Math.PI * 2) / totalPlayers);
+            const candRad = 0.42 + Math.random() * 0.48;
+            const px = clamp(cx + Math.cos(candAng) * rx * candRad, W * padX, W * (1 - padX));
+            const py = clamp(cy + Math.sin(candAng) * ry * candRad, H * padY, H * (1 - padY));
+            const dCit = Math.hypot(px - cx, py - cy);
+            if (citadelR > 0 && dCit < citadelR + 24 * baseUnit) continue;
+
+            let minD = Infinity;
+            for (const n of nodes) minD = Math.min(minD, Math.hypot(px - n.x, py - n.y));
+            if (minD > bestScore) {
+              bestScore = minD;
+              bestCand = { ang: candAng, rad: candRad };
+            }
+          }
+
+          const chosen = bestCand || { ang: baseRot + Math.PI / totalPlayers, rad: 0.65 };
+          for (let i = 0; i < totalPlayers; i++) {
+            const a = chosen.ang + (i * Math.PI * 2) / totalPlayers;
+            const px = clamp(cx + Math.cos(a) * rx * chosen.rad, W * padX, W * (1 - padX));
+            const py = clamp(cy + Math.sin(a) * ry * chosen.rad, H * padY, H * (1 - padY));
+            nodes.push({ x: px, y: py, type: ringType, owner: 'neutral', troops: ringTroops, fixed: false, rangeScale: ringScale });
+          }
+        }
+
+        for (const singleType of shuffle(leftoverSingles)) {
+          const sTroops = rollTroops(singleType);
+          const sScale = rollRandomRangeScale(singleType);
+          let bestPt = null, bestVal = -Infinity;
+
+          for (let attempt = 0; attempt < 30; attempt++) {
+            let px, py;
+            if (totalPlayers === 2) {
+              const perpAng = baseRot + Math.PI * 0.5;
+              const side = attempt % 2 === 0 ? 1 : -1;
+              const mag = (0.28 + Math.random() * 0.64) * side;
+              px = cx + Math.cos(perpAng) * rx * mag;
+              py = cy + Math.sin(perpAng) * ry * mag;
+            } else {
+              px = W * (padX + Math.random() * (1 - padX * 2));
+              py = H * (padY + Math.random() * (1 - padY * 2));
+            }
+            px = clamp(px, W * padX, W * (1 - padX));
+            py = clamp(py, H * padY, H * (1 - padY));
+
+            const dCit = Math.hypot(px - cx, py - cy);
+            if (citadelR > 0 && dCit < citadelR + 22 * baseUnit) continue;
+
+            let minD = Infinity;
+            for (const n of nodes) minD = Math.min(minD, Math.hypot(px - n.x, py - n.y));
+
+            const homeDists = homeNodes.map(h => Math.hypot(px - h.x, py - h.y));
+            const spread = Math.max(...homeDists) - Math.min(...homeDists);
+            const score = minD * 1.4 - spread * 0.85;
+            if (score > bestVal) {
+              bestVal = score;
+              bestPt = { x: px, y: py };
+            }
+          }
+
+          if (bestPt) {
+            nodes.push({ x: bestPt.x, y: bestPt.y, type: singleType, owner: 'neutral', troops: sTroops, fixed: false, rangeScale: sScale });
+          }
+        }
+
+        for (let iter = 0; iter < 36; iter++) {
+          const fx = new Float32Array(nodes.length);
+          const fy = new Float32Array(nodes.length);
+
+          for (let i = 0; i < nodes.length; i++) {
+            for (let j = i + 1; j < nodes.length; j++) {
+              let dx = nodes[i].x - nodes[j].x;
+              let dy = nodes[i].y - nodes[j].y;
+              let d = Math.hypot(dx, dy);
+              if (d < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = 0.5; }
+              if (d < minSafeDist) {
+                const push = ((minSafeDist - d) / minSafeDist) * 11.5;
+                const ux = dx / d, uy = dy / d;
+                fx[i] += ux * push; fy[i] += uy * push;
+                fx[j] -= ux * push; fy[j] -= uy * push;
+              }
+            }
+          }
+
+          for (let i = 0; i < nodes.length; i++) {
+            const n = nodes[i];
+            if (n.fixed) continue;
+            n.x = clamp(n.x + fx[i] * 0.42, W * padX, W * (1 - padX));
+            n.y = clamp(n.y + fy[i] * 0.42, H * padY, H * (1 - padY));
+            if (citadelR > 0 && n.type !== 'citadel') {
+              const dc = Math.hypot(n.x - cx, n.y - cy);
+              const safeR = citadelR + 20 * baseUnit;
+              if (dc < safeR && dc > 0.01) {
+                n.x = clamp(cx + ((n.x - cx) / dc) * safeR, W * padX, W * (1 - padX));
+                n.y = clamp(cy + ((n.y - cy) / dc) * safeR, H * padY, H * (1 - padY));
+              }
+            }
+          }
+        }
+
+        let nearestAllNeutral = true;
+        for (const hn of homeNodes) {
+          let bestD = Infinity, bestNode = null;
+          for (const n of nodes) {
+            if (n === hn) continue;
+            const d = Math.hypot(n.x - hn.x, n.y - hn.y);
+            if (d < bestD) { bestD = d; bestNode = n; }
+          }
+          if (!bestNode || bestNode.owner !== 'neutral') { nearestAllNeutral = false; break; }
+        }
+
+        const neutrals = nodes.filter(n => n.owner === 'neutral');
+        const accessScores = homeNodes.map(hn => {
+          let sc = 0;
+          for (const neu of neutrals) {
+            const spec = getFortSpec(neu.type);
+            const normDist = Math.hypot(neu.x - hn.x, neu.y - hn.y) / Math.max(1, playScale);
+            sc += spec.rate / (1 + normDist * 2.4 + neu.troops * 0.025);
+          }
+          return sc;
+        });
+
+        const maxAcc = Math.max(...accessScores);
+        const minAcc = Math.min(...accessScores);
+        const varianceRatio = maxAcc > 0 ? (maxAcc - minAcc) / maxAcc : 0;
+
+        let minPairDist = Infinity;
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            minPairDist = Math.min(minPairDist, Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y));
+          }
+        }
+
+        return { nodes, varianceRatio, minPairDist, targetMinDist: minSafeDist * 0.78, nearestAllNeutral };
+      }
+
+      function generateSmartAdaptiveMap() {
+        const W = playRect.w, H = playRect.h;
+        const slotCounts = resolveMapSlotCounts();
+        let bestCandidate = null;
+        let bestPenalty = Infinity;
+
+        for (let trial = 0; trial < 10; trial++) {
+          const cand = buildSingleFairMapCandidate(slotCounts);
+          const spacingPenalty = cand.minPairDist < cand.targetMinDist ? (cand.targetMinDist - cand.minPairDist) * 0.05 : 0;
+          const neighborPenalty = cand.nearestAllNeutral ? 0 : 80;
+          const penalty = cand.varianceRatio * 100 + spacingPenalty + neighborPenalty;
+          if (penalty < bestPenalty) {
+            bestPenalty = penalty;
+            bestCandidate = cand;
+          }
+          if (cand.nearestAllNeutral && cand.varianceRatio <= 0.08 && cand.minPairDist >= cand.targetMinDist) break;
+        }
+
+        return bestCandidate.nodes.map((n, idx) => createFort(idx, n.x / W, n.y / H, n.type, n.owner, n.troops, n.rangeScale));
+      }
+
+      // ==========================================
+      // 6. Match Start, Immutable Snapshot & Restart
+      // ==========================================
+      function captureInitialSnapshot() {
+        const facRole = {};
+        game.factions.forEach((f, idx) => { facRole[f.id] = idx === 0 ? 'player' : ('ai' + idx); });
+        game.initialMapSnapshot = {
+          aiCount: config.aiCount,
+          difficulty: config.difficulty,
+          playerFaction: config.playerFaction,
+          factions: game.factions.map(f => ({ ...f })),
+          nodes: game.fortresses.map(f => ({
+            nx: clamp(f.nx, 0.05, 0.95),
+            ny: clamp(f.ny, 0.05, 0.95),
+            type: f.type,
+            owner: f.owner === 'neutral' ? 'neutral' : (facRole[f.owner] || 'neutral'),
+            troops: Math.round(f.troops),
+            rangeScale: normScale(f.rangeScale)
+          })),
+          fortresses: game.fortresses.map(f => ({
+            id: f.id, nx: f.nx, ny: f.ny, type: f.type, owner: f.owner, troops: f.troops, rangeScale: f.rangeScale
+          }))
+        };
+      }
+
+      function setBattleHUDVisible(visible) {
+        const top = $('topBar');
+        const bot = $('bottomBar');
+        if (top) top.style.display = visible ? 'flex' : 'none';
+        if (bot) bot.style.display = visible ? 'flex' : 'none';
+      }
+
+      function resetBattleState() {
+        game.mode = 'playing';
+        game.paused = false;
+        game.ended = false;
+        game.elapsed = 0;
+        game.nextTroopUid = 1;
+        game.troops = [];
+        game.arrows = [];
+        game.effects = [];
+        game.selectedIds.clear();
+        game.supplyMode = false;
+        game.history = [];
+        game.historyTimer = 0;
+        game.peakPlayerTroops = 25;
+        game.ovTimer = 0;
+        game.ovDismissed = false;
+
+        ['startModal', 'pauseModal', 'resultModal', 'restartModal', 'homeConfirmModal', 'overwhelmModal', 'customLibModal', 'preBattleModal', 'saveMapModal', 'mapCodeModal', 'powerPopover'].forEach(id => {
+          const el = $(id);
+          if (el) el.style.display = 'none';
+        });
+        $('editorTopBar').style.display = 'none';
+        $('editorBottomBar').style.display = 'none';
+        $('editorInspector').style.display = 'none';
+        setBattleHUDVisible(true);
+        resizeCanvas();
+      }
+
+      function startRandomBattle() {
+        game.launchedFromEditor = false;
+        resetBattleState();
+        game.factions = buildFactions(config.aiCount);
+        game.fortresses = generateSmartAdaptiveMap();
+        refreshCitadelLocks();
+        captureInitialSnapshot();
+        recordHistory();
+        updateTopHUD();
+        updateBottomUI();
+      }
+
+      function startCustomBattle(mapObj, fromEditor) {
+        game.launchedFromEditor = Boolean(fromEditor);
+        const owners = new Set(mapObj.nodes.map(n => n.owner));
+        const aiKeys = ['ai1', 'ai2', 'ai3'].filter(k => owners.has(k));
+        config.aiCount = clamp(Math.max(1, aiKeys.length), 1, 3);
+
+        resetBattleState();
+        game.factions = buildFactions(config.aiCount);
+        const ownerToFaction = { player: game.factions[0].id };
+        aiKeys.forEach((k, idx) => { ownerToFaction[k] = game.factions[idx + 1].id; });
+
+        game.fortresses = mapObj.nodes.map((n, idx) => {
+          const resolvedOwner = n.owner === 'neutral' ? 'neutral' : (ownerToFaction[n.owner] || 'neutral');
+          return createFort(idx, n.nx, n.ny, n.type, resolvedOwner, n.troops, n.rangeScale);
+        });
+        refreshCitadelLocks();
+        captureInitialSnapshot();
+        recordHistory();
+        updateTopHUD();
+        updateBottomUI();
+      }
+
+      function restartSameMap() {
+        if (!game.initialMapSnapshot) {
+          startRandomBattle();
+          return;
+        }
+        const snap = game.initialMapSnapshot;
+        config.aiCount = snap.aiCount;
+        config.difficulty = snap.difficulty;
+        config.playerFaction = snap.playerFaction;
+        resetBattleState();
+        game.factions = snap.factions.map(f => ({ ...f, eliminated: false, aiTimer: f.isPlayer ? 0 : (1.5 + Math.random() * 1.4) }));
+        game.fortresses = snap.fortresses.map(f => createFort(f.id, f.nx, f.ny, f.type, f.owner, f.troops, f.rangeScale));
+        refreshCitadelLocks();
+        recordHistory();
+        updateTopHUD();
+        updateBottomUI();
+      }
+
+      // ==========================================
+      // 7. Central Pass Sentry Lock & Core Simulation
+      // ==========================================
+      function getCitadelLockedTargets(citadel) {
+        const range = getEffectiveRange(citadel);
+        const candidates = [];
+        for (const tr of game.troops) {
+          if (tr.count <= 0) continue;
+          if (citadel.owner !== 'neutral' && tr.owner === citadel.owner) continue;
+          const d = Math.hypot(tr.x - citadel.x, tr.y - citadel.y);
+          if (d <= range) candidates.push({ tr, d });
+        }
+        candidates.sort((a, b) => (Math.abs(a.d - b.d) > 0.001 ? a.d - b.d : a.tr.uid - b.tr.uid));
+        return candidates.slice(0, 2).map(item => item.tr);
+      }
+
+      function refreshCitadelLocks() {
+        for (const tr of game.troops) {
+          tr.lockedByCitadel = false;
+        }
+        for (const f of game.fortresses) {
+          if (f.type !== 'citadel') continue;
+          const targets = getCitadelLockedTargets(f);
+          for (const tr of targets) {
+            tr.lockedByCitadel = true;
+          }
+        }
+      }
+
+      function fireCitadelSentry(citadel) {
+        const targets = getCitadelLockedTargets(citadel);
+        if (!targets.length) return;
+        citadel.shotFlash = 1.0;
+        const arrowColor = citadel.owner === 'neutral' ? '#8F2D1E' : getFactionMeta(citadel.owner).color;
+        for (const tr of targets) {
+          const dmg = Math.min(tr.count, 5);
+          tr.count = Math.max(0, tr.count - dmg);
+          game.arrows.push({
+            nx1: citadel.nx, ny1: citadel.ny,
+            nx2: tr.nx, ny2: tr.ny,
+            x1: citadel.x, y1: citadel.y,
+            x2: tr.x, y2: tr.y,
+            color: arrowColor,
+            t: 0,
+            dur: 0.45
+          });
+          game.effects.push({
+            type: 'text',
+            x: tr.x,
+            y: tr.y - 26 * baseUnit,
+            text: `-${dmg}`,
+            color: '#8F2D1E',
+            t: 0,
+            dur: 0.65
+          });
+        }
+      }
+
+      function countCitadelZoneCrossings(src, dst, factionId) {
+        let hits = 0;
+        for (const ft of game.fortresses) {
+          if (ft.type !== 'citadel') continue;
+          if (ft.owner !== 'neutral' && ft.owner === factionId) continue;
+          if (ft.id === dst.id) continue;
+          if (segmentIntersectsCircle(src.x, src.y, dst.x, dst.y, ft.x, ft.y, getEffectiveRange(ft))) hits++;
+        }
+        return hits;
+      }
+
+      function countShieldZoneCrossings(src, dst, factionId) {
+        let hits = 0;
+        for (const ft of game.fortresses) {
+          if (ft.type !== 'shield') continue;
+          if (ft.owner !== 'neutral' && ft.owner === factionId) continue;
+          if (ft.id === dst.id) continue;
+          if (segmentIntersectsCircle(src.x, src.y, dst.x, dst.y, ft.x, ft.y, getEffectiveRange(ft))) hits++;
+        }
+        return hits;
+      }
+
+      function getFactionTotalTroops(factionId) {
+        let sum = 0;
+        for (const f of game.fortresses) if (f.owner === factionId) sum += Math.round(f.troops);
+        for (const t of game.troops) if (t.owner === factionId) sum += Math.round(t.count);
+        return sum;
+      }
+
+      function dispatchTroops(src, dst, ratio, isPlayerAction) {
+        if (!src || !dst || src.id === dst.id) return false;
+        if (src.cooldown > 0) {
+          if (isPlayerAction) showToast('該堡壘出兵冷卻中');
+          return false;
+        }
+        const avail = Math.floor(src.troops);
+        if (avail < 2) return false;
+        const send = Math.max(1, Math.floor(avail * ratio));
+        if (send <= 0 || src.troops - send < 1) return false;
+
+        src.troops -= send;
+        src.cooldown = FORT_COOLDOWN;
+        game.troops.push({
+          uid: game.nextTroopUid++,
+          owner: src.owner,
+          fromId: src.id,
+          toId: dst.id,
+          nx: src.nx,
+          ny: src.ny,
+          x: src.x,
+          y: src.y,
+          tx: dst.x,
+          ty: dst.y,
+          count: send,
+          isVanguard: src.type === 'vanguard',
+          slowed: false,
+          lockedByCitadel: false
+        });
+        return true;
+      }
+
+      function runAI(faction, dt) {
+        if (faction.isPlayer || faction.eliminated) return;
+        faction.aiTimer -= dt;
+        if (faction.aiTimer > 0) return;
+        const diffKey = config.difficulty;
+        const diff = AI_DIFFS[diffKey] || AI_DIFFS.normal;
+        faction.aiTimer = diff.interval * (0.88 + Math.random() * 0.24);
+
+        const myForts = game.fortresses.filter(f => f.owner === faction.id);
+        if (!myForts.length) return;
+        const ready = myForts.filter(f => f.cooldown <= 0 && f.troops >= 6);
+        if (!ready.length) return;
+
+        const threatMap = {};
+        let aliveCount = 0, leaderId = null, leaderThreat = -1;
+        for (const fac of game.factions) {
+          const tot = getFactionTotalTroops(fac.id);
+          let prod = 0;
+          for (const ft of game.fortresses) if (ft.owner === fac.id) prod += ft.rate;
+          const th = tot + prod * 8;
+          threatMap[fac.id] = th;
+          if (tot > 0) {
+            aliveCount++;
+            if (th > leaderThreat) { leaderThreat = th; leaderId = fac.id; }
+          }
+        }
+        const isFFA = aliveCount >= 3;
+        const isOpeningPhase = game.elapsed < 15.0;
+        const myThreat = threatMap[faction.id] || 1;
+        const myTotalTroops = getFactionTotalTroops(faction.id);
+
+        const incoming = {};
+        for (const tr of game.troops) {
+          if (tr.owner === faction.id || tr.count <= 0) continue;
+          const dst = game.fortresses.find(f => f.id === tr.toId);
+          if (dst && dst.owner === faction.id) incoming[dst.id] = (incoming[dst.id] || 0) + tr.count;
+        }
+        if (diff.defend) {
+          for (const thFort of myForts) {
+            const inc = incoming[thFort.id] || 0;
+            if (inc <= 0) continue;
+            const defM = thFort.type === 'shield' ? SHIELD_DEF_MULT : 1.0;
+            if (thFort.troops * defM < inc * 1.1) {
+              const helpers = ready
+                .filter(h => h.id !== thFort.id && !incoming[h.id] && h.troops >= 14 && countCitadelZoneCrossings(h, thFort, faction.id) === 0)
+                .sort((a, b) => Math.hypot(a.x - thFort.x, a.y - thFort.y) - Math.hypot(b.x - thFort.x, b.y - thFort.y));
+              if (helpers.length) {
+                const need = Math.ceil((inc * 1.15 - thFort.troops * defM) / defM);
+                if (dispatchTroops(helpers[0], thFort, clamp(need / helpers[0].troops, 0.35, 0.72), false)) return;
+              }
+            }
+          }
+        }
+
+        if (diffKey !== 'easy' && !isOpeningPhase) {
+          const targetCitadel = game.fortresses
+            .filter(f => f.type === 'citadel' && f.owner !== faction.id)
+            .sort((a, b) => a.troops - b.troops)[0];
+
+          const readyForCitadel = diffKey === 'hard'
+            ? (myForts.length >= 2 || myTotalTroops >= 72)
+            : (game.elapsed >= 24 || myForts.length >= 2);
+
+          if (targetCitadel && readyForCitadel) {
+            const sendCap = diffKey === 'hard' ? 0.80 : 0.72;
+            const attackers = ready
+              .filter(s => s.troops >= 14 && !incoming[s.id])
+              .map(s => ({
+                fort: s,
+                dist: Math.hypot(targetCitadel.x - s.x, targetCitadel.y - s.y),
+                avail: Math.floor(s.troops * sendCap)
+              }))
+              .sort((a, b) => a.dist - b.dist)
+              .slice(0, 3);
+
+            const totalAvail = attackers.reduce((acc, item) => acc + item.avail, 0);
+            const sentryBuf = diffKey === 'hard' ? 16 : 12;
+            if (attackers.length >= 1 && totalAvail >= targetCitadel.troops + sentryBuf) {
+              let launched = 0;
+              for (const item of attackers) {
+                if (dispatchTroops(item.fort, targetCitadel, sendCap, false)) launched++;
+              }
+              if (launched > 0) return;
+            }
+          }
+        }
+
+        const hasEasyNeutrals = game.fortresses.some(f => f.owner === 'neutral' && f.type !== 'citadel');
+        const isEarlyGame = game.elapsed < 42;
+
+        let best = null;
+        for (const src of ready) {
+          const maxSend = Math.floor(src.troops * diff.maxRatio);
+          if (maxSend < 5) continue;
+          const speedFactor = (diffKey === 'hard' && src.type === 'vanguard') ? 0.66 : 1.0;
+
+          let nearestNeutralDist = Infinity;
+          for (const cand of game.fortresses) {
+            if (cand.owner === 'neutral' && cand.type !== 'citadel') {
+              const d = Math.hypot(cand.x - src.x, cand.y - src.y) / Math.max(1, playScale);
+              if (d < nearestNeutralDist) nearestNeutralDist = d;
+            }
+          }
+
+          for (const dst of game.fortresses) {
+            if (dst.id === src.id || dst.owner === faction.id) continue;
+            const normDist = Math.hypot(dst.x - src.x, dst.y - src.y) / Math.max(1, playScale);
+            const travelMetric = normDist * speedFactor;
+
+            const isNeutral = dst.owner === 'neutral';
+            const targetFac = isNeutral ? null : game.factions.find(x => x.id === dst.owner);
+            const targetIsAI = Boolean(targetFac && !targetFac.isPlayer);
+            const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
+            const targetIsLeader = !isNeutral && dst.owner === leaderId && leaderThreat > myThreat * 1.06;
+
+            if (isOpeningPhase && targetIsAI && hasEasyNeutrals) continue;
+
+            if (diffKey === 'normal' && targetIsAI && hasEasyNeutrals) {
+              if (src.troops < dst.troops * 2.4 || normDist > 0.36) continue;
+            }
+
+            if (diffKey === 'hard' && isFFA && targetIsAI) {
+              if (hasEasyNeutrals) continue;
+              if (!targetIsLeader && dst.troops > 8) continue;
+            }
+
+            const zoneCrossings = countCitadelZoneCrossings(src, dst, faction.id);
+            const shieldCrossings = countShieldZoneCrossings(src, dst, faction.id);
+            if (diffKey === 'hard' && zoneCrossings > 0) continue;
+
+            const effDef = (diffKey === 'easy')
+              ? dst.troops
+              : dst.troops * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
+            const sentryAttrition = (dst.type === 'citadel' && diffKey === 'hard') ? 5 : 0;
+            const safetyMargin = diffKey === 'easy' ? 1 : (isNeutral ? 3 : 6);
+            const needed = Math.ceil(effDef + sentryAttrition + safetyMargin);
+            if (maxSend < needed) continue;
+
+            const ratio = clamp(needed / Math.max(1, src.troops), diff.minRatio, diff.maxRatio);
+            const margin = Math.floor(src.troops * ratio) - effDef;
+
+            let distPenalty = 55;
+            if (diffKey === 'easy') {
+              distPenalty = isEarlyGame ? 22 : 36;
+            } else if (diffKey === 'normal') {
+              distPenalty = isEarlyGame ? 96 : 68;
+              if (isNeutral && isEarlyGame && nearestNeutralDist < Infinity && normDist > nearestNeutralDist * 1.55) distPenalty += 55;
+            } else if (diffKey === 'hard') {
+              distPenalty = isEarlyGame ? 118 : 82;
+              if (isNeutral && isEarlyGame && nearestNeutralDist < Infinity && normDist > nearestNeutralDist * 1.45) distPenalty += 80;
+            }
+
+            let score = margin * 1.6 - travelMetric * distPenalty + dst.rate * 3.8;
+            if (dst.type === 'vanguard') score += (diffKey === 'hard' ? 22 : (diffKey === 'normal' ? 14 : 6));
+            if (dst.type === 'shield') score += (diffKey === 'hard' ? 16 : (diffKey === 'normal' ? 10 : 4));
+
+            if (dst.type === 'citadel') {
+              if (diffKey === 'easy') score += (hasEasyNeutrals && dst.troops >= 35) ? -25 : 22;
+              else if (diffKey === 'normal') score += 46;
+              else score += 68;
+            }
+
+            if (diffKey === 'normal' && zoneCrossings > 0) score -= 48 * zoneCrossings;
+            if (diffKey === 'hard' && shieldCrossings > 0) score -= 26 * shieldCrossings;
+
+            if (isNeutral) {
+              if (diffKey === 'easy') {
+                score += hasEasyNeutrals ? 24 : 18;
+              } else {
+                score += hasEasyNeutrals ? 56 : 28;
+              }
+              if (dst.type === 'citadel' && src.troops < (diffKey === 'hard' ? 56 : 62)) score -= 24;
+            } else if (isFFA) {
+              if (diffKey === 'easy') {
+                if (targetIsAI) score += 34 + Math.random() * 18;
+                else if (targetIsPlayer) score += 10 + Math.random() * 12;
+              } else if (diffKey === 'normal') {
+                if (targetIsAI) score -= hasEasyNeutrals ? 85 : 26;
+                if (targetIsLeader) score += 32 * diff.aggro + 16;
+                else score += 12 * diff.aggro;
+              } else {
+                if (targetIsAI) score -= 70;
+                if (targetIsLeader) score += 44 * diff.aggro + 22;
+                if (targetIsPlayer && !hasEasyNeutrals) score += 26;
+              }
+            } else {
+              score += 18 * diff.aggro;
+            }
+
+            if (!best || score > best.score) best = { src, dst, ratio, score };
+          }
+        }
+        if (best && best.score > 4) {
+          dispatchTroops(best.src, best.dst, best.ratio, false);
+          return;
+        }
+
+        if (diff.coord && ready.length >= 2) {
+          const s = ready.slice().sort((a, b) => b.troops - a.troops);
+          const s1 = s[0], s2 = s[1];
+          const comb = Math.floor(s1.troops * 0.68) + Math.floor(s2.troops * 0.68);
+          let bestC = null;
+          for (const dst of game.fortresses) {
+            if (dst.owner === faction.id) continue;
+            if (countCitadelZoneCrossings(s1, dst, faction.id) > 0 || countCitadelZoneCrossings(s2, dst, faction.id) > 0) continue;
+            const isNeutral = dst.owner === 'neutral';
+            const targetFac = isNeutral ? null : game.factions.find(x => x.id === dst.owner);
+            const targetIsAI = Boolean(targetFac && !targetFac.isPlayer);
+            const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
+            const targetIsLeader = !isNeutral && dst.owner === leaderId;
+            if (isFFA && targetIsAI && (hasEasyNeutrals || !targetIsLeader)) continue;
+            const effDef = dst.troops * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
+            if (comb < effDef + 8) continue;
+            const avgD = (Math.hypot(dst.x - s1.x, dst.y - s1.y) + Math.hypot(dst.x - s2.x, dst.y - s2.y)) * 0.5 / Math.max(1, playScale);
+            let sc = (comb - effDef) * 1.4 - avgD * 60 + dst.rate * 4.2 + (dst.type === 'citadel' ? 58 : 0) + (isNeutral ? 28 : 0) + (targetIsLeader ? 36 : 0) + (targetIsPlayer && !hasEasyNeutrals ? 22 : 0);
+            if (!bestC || sc > bestC.sc) bestC = { dst, sc };
+          }
+          if (bestC && bestC.sc > 14) {
+            dispatchTroops(s1, bestC.dst, 0.68, false);
+            dispatchTroops(s2, bestC.dst, 0.68, false);
+            return;
+          }
+        }
+
+        if (diff.reinforce && myForts.length >= 2) {
+          const targets = game.fortresses.filter(f => f.owner !== faction.id);
+          if (!targets.length) return;
+          const distFront = ft => Math.min(...targets.map(e => Math.hypot(ft.x - e.x, ft.y - e.y) * (e.type === 'citadel' ? 0.78 : 1.0)));
+          const front = myForts.slice().sort((a, b) => distFront(a) - distFront(b))[0];
+          const th = diffKey === 'hard' ? 0.55 : 0.70;
+          const rear = ready.find(f =>
+            f.id !== front.id &&
+            f.troops >= f.cap * th &&
+            distFront(f) > distFront(front) + 35 * baseUnit &&
+            (diffKey !== 'hard' || countCitadelZoneCrossings(f, front, faction.id) === 0)
+          );
+          if (rear) dispatchTroops(rear, front, 0.55, false);
+        }
+      }
+
+      function recordHistory() {
+        const snap = { t: game.elapsed, vals: {} };
+        for (const f of game.factions) {
+          const v = getFactionTotalTroops(f.id);
+          snap.vals[f.id] = v;
+          if (f.isPlayer && v > game.peakPlayerTroops) game.peakPlayerTroops = v;
+        }
+        game.history.push(snap);
+        if (game.history.length > 180) game.history.shift();
+      }
+
+      function checkVictory(dt) {
+        const pFac = game.factions[0];
+        if (!pFac) return;
+        const pTroops = getFactionTotalTroops(pFac.id);
+        let pForts = 0, totTroops = 0, aliveEnemies = 0;
+        const totForts = Math.max(1, game.fortresses.length);
+        for (const fac of game.factions) {
+          const t = getFactionTotalTroops(fac.id);
+          totTroops += t;
+          if (!fac.isPlayer && t > 0) aliveEnemies++;
+          if (t <= 0) fac.eliminated = true;
+        }
+        for (const ft of game.fortresses) {
+          if (ft.owner === pFac.id) pForts++;
+        }
+
+        if (pTroops <= 0) { endGame(false, '己方已全軍覆沒'); return; }
+        if (aliveEnemies === 0) { endGame(true, '已徹底肅清所有敵對勢力'); return; }
+
+        if (!game.ovDismissed && game.elapsed >= 20 && totTroops > 0) {
+          const tPct = pTroops / totTroops;
+          const fPct = pForts / totForts;
+          if (tPct >= 0.85 && fPct >= 0.75) {
+            game.ovTimer += dt;
+            if (game.ovTimer >= 2.5) {
+              game.paused = true;
+              $('ovTroopPct').textContent = Math.round(tPct * 100) + '%';
+              $('ovFortPct').textContent = Math.round(fPct * 100) + '%';
+              $('ovDesc').textContent = '你已掌握全場壓倒性兵力與據點優勢，是否立即宣告勝利？';
+              $('overwhelmModal').style.display = 'flex';
+            }
+          } else {
+            game.ovTimer = 0;
+          }
+        }
+      }
+
+      function endGame(win, reason) {
+        game.ended = true;
+        game.paused = true;
+        recordHistory();
+        const pId = game.factions[0].id;
+        const owned = game.fortresses.filter(f => f.owner === pId).length;
+        $('endBadge').textContent = win ? '勝利' : '戰敗';
+        $('endBadge').style.background = win ? '#2E6B4E' : '#A62C2B';
+        $('endTitle').textContent = win ? '🏆 戰役勝利' : '💀 戰役失利';
+        $('endSub').textContent = reason;
+        $('endTime').textContent = formatTime(game.elapsed);
+        $('endPeak').textContent = String(game.peakPlayerTroops);
+        $('endForts').textContent = owned + '/' + game.fortresses.length;
+
+        $('endDefeatRow').style.display = win ? 'none' : 'grid';
+        $('endEditBtn').style.display = game.launchedFromEditor ? 'inline-flex' : 'none';
+        $('endBottomRow').className = game.launchedFromEditor ? 'grid-2' : '';
+        $('endHomeBtn').style.width = game.launchedFromEditor ? '' : '100%';
+        $('resultModal').style.display = 'flex';
+        drawTrendChart();
+      }
+
+      function drawTrendChart() {
+        const c = $('trendCanvas');
+        const leg = $('trendLegend');
+        if (!c || !leg) return;
+        leg.innerHTML = '';
+        game.factions.forEach(f => {
+          const s = document.createElement('span');
+          s.style.color = f.color;
+          s.textContent = '● ' + f.name;
+          leg.appendChild(s);
+        });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = c.clientWidth || 320, h = 128;
+        c.width = w * dpr; c.height = h * dpr;
+        const g = c.getContext('2d');
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, w, h);
+        const hist = game.history;
+        if (hist.length < 2) return;
+        let maxV = 30;
+        for (const p of hist) for (const k in p.vals) if (p.vals[k] > maxV) maxV = p.vals[k];
+        const padL = 26, padR = 8, padT = 10, padB = 18;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        g.strokeStyle = '#c9b99a'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(padL, padT); g.lineTo(padL, h - padB); g.lineTo(w - padR, h - padB); g.stroke();
+        g.fillStyle = '#6c5d4c'; g.font = 'bold 9px sans-serif';
+        g.fillText(String(Math.round(maxV)), 2, padT + 6);
+        g.fillText('0', 10, h - padB);
+
+        game.factions.forEach(f => {
+          g.strokeStyle = f.color; g.lineWidth = 2.2; g.beginPath();
+          hist.forEach((p, idx) => {
+            const x = padL + (idx / (hist.length - 1)) * pw;
+            const y = h - padB - ((p.vals[f.id] || 0) / maxV) * ph;
+            if (idx === 0) g.moveTo(x, y); else g.lineTo(x, y);
+          });
+          g.stroke();
+        });
+      }
+
+      function updateGame(rawDt) {
+        if (game.mode !== 'playing' || game.paused || game.ended) return;
+        const slowFactor = ptr.dragging ? 0.35 : 1.0;
+        const dt = rawDt * game.speed * slowFactor;
+        game.elapsed += dt;
+
+        for (const f of game.fortresses) {
+          if (f.cooldown > 0) f.cooldown = Math.max(0, f.cooldown - dt);
+          if (f.prodPulse > 0) f.prodPulse = Math.max(0, f.prodPulse - dt * 1.8);
+          if (f.shotFlash > 0) f.shotFlash = Math.max(0, f.shotFlash - dt * 1.6);
+
+          if (f.owner !== 'neutral') {
+            const prodInterval = f.type === 'citadel' ? CITADEL_PROD_INTERVAL : PRODUCTION_INTERVAL;
+            f.prodProgress += dt / prodInterval;
+            if (f.prodProgress >= 1.0) {
+              f.prodProgress -= 1.0;
+              f.prodPulse = 1.0;
+              if (f.troops < f.cap) {
+                f.troops = Math.min(f.cap, f.troops + f.rate);
+              }
+            }
+          }
+
+          if (f.type === 'citadel') {
+            f.sentryProgress += dt / CITADEL_SENTRY_INTERVAL;
+            if (f.sentryProgress >= 1.0) {
+              f.sentryProgress -= 1.0;
+              fireCitadelSentry(f);
+            }
+          }
+
+          if (f.owner !== 'neutral' && f.supplyTargetId !== null && f.cooldown <= 0 && f.troops >= f.cap * 0.5) {
+            const tgt = game.fortresses.find(x => x.id === f.supplyTargetId);
+            if (!tgt || tgt.owner !== f.owner) f.supplyTargetId = null;
+            else dispatchTroops(f, tgt, 0.5, false);
+          }
+        }
+
+        // All Shield Forts (including neutral!) apply 50% slowdown to non-friendly marching troops
+        const shields = game.fortresses.filter(f => f.type === 'shield');
+        const baseSpd = getBaseSpeed();
+        const vanSpd = getVanguardSpeed();
+        for (let i = game.troops.length - 1; i >= 0; i--) {
+          const tr = game.troops[i];
+          if (tr.count <= 0) { game.troops.splice(i, 1); continue; }
+          let slowedByOwner = false;
+          for (const sh of shields) {
+            if ((sh.owner === 'neutral' || sh.owner !== tr.owner) && Math.hypot(tr.x - sh.x, tr.y - sh.y) <= getEffectiveRange(sh)) {
+              slowedByOwner = sh.owner;
+              if (sh.owner !== 'neutral') break;
+            }
+          }
+          tr.slowed = slowedByOwner;
+          const spd = (tr.isVanguard ? vanSpd : baseSpd) * (slowedByOwner ? 0.5 : 1.0);
+          const dx = tr.tx - tr.x, dy = tr.ty - tr.y;
+          const dist = Math.hypot(dx, dy);
+          const step = spd * dt;
+          if (dist <= step + 6 * baseUnit) {
+            const dst = game.fortresses.find(f => f.id === tr.toId);
+            if (dst) {
+              if (dst.owner === tr.owner) {
+                dst.troops = Math.min(dst.cap * 1.5, dst.troops + tr.count);
+              } else {
+                const atkPower = dst.type === 'shield' ? tr.count * SHIELD_ATK_EFF : tr.count;
+                if (atkPower > dst.troops) {
+                  dst.owner = tr.owner;
+                  dst.troops = Math.max(1, Math.round(atkPower - dst.troops));
+                  dst.prodProgress = 0;
+                  dst.supplyTargetId = null;
+                  game.selectedIds.delete(dst.id);
+                  game.effects.push({ type: 'ring', x: dst.x, y: dst.y, r: dst.r, maxR: dst.r + 28 * baseUnit, color: getFactionMeta(tr.owner).color, t: 0, dur: 0.55 });
+                } else {
+                  dst.troops = Math.max(0, Math.round(dst.troops - atkPower));
+                }
+              }
+            }
+            game.troops.splice(i, 1);
+          } else {
+            tr.x += (dx / dist) * step;
+            tr.y += (dy / dist) * step;
+            tr.nx = toNormX(tr.x);
+            tr.ny = toNormY(tr.y);
+          }
+        }
+
+        const clashR = 15 * baseUnit;
+        for (let i = 0; i < game.troops.length; i++) {
+          const a = game.troops[i];
+          if (a.count <= 0) continue;
+          for (let j = i + 1; j < game.troops.length; j++) {
+            const b = game.troops[j];
+            if (b.count <= 0 || a.owner === b.owner) continue;
+            if (Math.hypot(a.x - b.x, a.y - b.y) <= clashR) {
+              const clash = Math.min(a.count, b.count);
+              a.count -= clash;
+              b.count -= clash;
+              game.effects.push({ type: 'ring', x: (a.x + b.x) * 0.5, y: (a.y + b.y) * 0.5, r: 3, maxR: 16 * baseUnit, color: '#b87d14', t: 0, dur: 0.32 });
+            }
+          }
+        }
+        for (let i = game.troops.length - 1; i >= 0; i--) {
+          if (game.troops[i].count <= 0) game.troops.splice(i, 1);
+        }
+
+        refreshCitadelLocks();
+
+        for (let i = game.arrows.length - 1; i >= 0; i--) {
+          game.arrows[i].t += dt;
+          if (game.arrows[i].t >= game.arrows[i].dur) game.arrows.splice(i, 1);
+        }
+        for (let i = game.effects.length - 1; i >= 0; i--) {
+          game.effects[i].t += dt;
+          if (game.effects[i].t >= game.effects[i].dur) game.effects.splice(i, 1);
+        }
+
+        for (const fac of game.factions) runAI(fac, dt);
+        game.historyTimer += dt;
+        if (game.historyTimer >= 2.0) { game.historyTimer = 0; recordHistory(); }
+        checkVictory(dt);
+        updateTopHUD();
+      }
+
+      // ==========================================
+      // 8. HUD Updates
+      // ==========================================
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      }
+
+      function updateTopHUD() {
+        const df = $('hudDiff');
+        if (df) df.textContent = '難度：' + (AI_DIFFS[config.difficulty] || AI_DIFFS.easy).label;
+        const tm = $('hudTimer');
+        if (tm) tm.textContent = formatTime(game.elapsed);
+        const sp = $('speedBtn');
+        if (sp) sp.textContent = game.speed.toFixed(1) + 'x';
+
+        const bar = $('powerBar');
+        const detail = $('powerDetailList');
+        if (!bar) return;
+
+        let total = 0;
+        const rows = game.factions.map(f => {
+          const val = getFactionTotalTroops(f.id);
+          total += val;
+          return { f, val };
+        });
+        bar.innerHTML = '';
+        rows.forEach(r => {
+          if (r.val <= 0) return;
+          const seg = document.createElement('div');
+          seg.style.width = (total > 0 ? (r.val / total) * 100 : 0) + '%';
+          seg.style.background = r.f.color;
+          bar.appendChild(seg);
+        });
+
+        if (detail && $('powerPopover').style.display === 'block') {
+          detail.innerHTML = '';
+          rows.forEach(r => {
+            const pct = total > 0 ? Math.round((r.val / total) * 100) : 0;
+            const d = document.createElement('div');
+            d.className = 'row-between';
+            d.innerHTML = `<span style="font-weight:900; color:${r.f.color};">⬡ ${r.f.name}${r.f.isPlayer ? ' (你)' : ''}</span><strong style="font-variant-numeric:tabular-nums;">${r.val} 兵 (${pct}%)</strong>`;
+            detail.appendChild(d);
+          });
+        }
+      }
+
+      function updateBottomUI() {
+        const map = { 0.25: 'r25Btn', 0.5: 'r50Btn', 0.75: 'r75Btn', 1.0: 'r100Btn' };
+        Object.keys(map).forEach(k => {
+          const el = $(map[k]);
+          if (el) el.className = 'btn btn-xs' + (Math.abs(game.dispatchRatio - Number(k)) < 0.01 ? ' btn-active' : '');
+        });
+        const sup = $('supplyBtn');
+        if (sup) sup.className = 'btn btn-xs' + (game.supplyMode ? ' btn-primary' : '');
+        const ht = $('hintText');
+        if (ht) {
+          if (game.supplyMode) ht.textContent = '請點目標己方堡壘建立自動補給線（點同堡取消）';
+          else if (game.selectedIds.size > 0) ht.textContent = `已選 ${game.selectedIds.size} 座 · 雙擊或拖曳己方支援 · 單擊敵方進攻`;
+          else ht.textContent = '單擊選取己方 · 雙擊或拖曳支援／進攻';
+        }
+      }
+
+      // ==========================================
+      // 9. Hexagonal Fortresses & Canvas Rendering
+      // ==========================================
+      function drawHexagon(x, y, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const ang = -Math.PI / 2 + i * (Math.PI / 3);
+          const px = x + Math.cos(ang) * r;
+          const py = y + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+      }
+
+      function drawFortIcon(f) {
+        const u = baseUnit;
+        ctx.save();
+        ctx.translate(f.x, f.y - f.r * 0.43);
+        ctx.fillStyle = '#f7f1e3';
+        if (f.type === 'shield') {
+          ctx.beginPath();
+          ctx.moveTo(0, -5 * u); ctx.lineTo(5 * u, -3 * u); ctx.lineTo(4 * u, 2 * u);
+          ctx.lineTo(0, 6 * u); ctx.lineTo(-4 * u, 2 * u); ctx.lineTo(-5 * u, -3 * u);
+          ctx.closePath(); ctx.fill();
+        } else if (f.type === 'vanguard') {
+          ctx.beginPath();
+          ctx.moveTo(0, -6.5 * u); ctx.lineTo(6.5 * u, 4 * u); ctx.lineTo(0, 1.5 * u); ctx.lineTo(-6.5 * u, 4 * u);
+          ctx.closePath(); ctx.fill();
+        } else if (f.type === 'citadel') {
+          ctx.fillRect(-7 * u, -2 * u, 14 * u, 5 * u);
+          ctx.fillRect(-7 * u, -5 * u, 3.5 * u, 3 * u);
+          ctx.fillRect(-1.75 * u, -5 * u, 3.5 * u, 3 * u);
+          ctx.fillRect(3.5 * u, -5 * u, 3.5 * u, 3 * u);
+        }
+        ctx.restore();
+      }
+
+      function drawFortress(f, isSelected, isEditorMode) {
+        const meta = getFactionMeta(f.owner);
+        const u = baseUnit;
+        ctx.save();
+
+        if (!isEditorMode && (f.owner !== 'neutral' || f.type === 'citadel')) {
+          const ringProg = f.owner !== 'neutral' ? f.prodProgress : f.sentryProgress;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r + 4.5 * u, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(ringProg, 0, 1));
+          ctx.strokeStyle = f.owner === 'neutral' ? 'rgba(44, 34, 24, 0.55)' : meta.color;
+          ctx.lineWidth = 2.2 * u;
+          ctx.stroke();
+          if (f.prodPulse > 0) {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r + (4 + (1 - f.prodPulse) * 14) * u, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${meta.rgb}, ${f.prodPulse * 0.75})`;
+            ctx.lineWidth = 2.2 * u;
+            ctx.stroke();
+          }
+        }
+
+        if (isSelected) {
+          drawHexagon(f.x, f.y, f.r + 7.2 * u);
+          ctx.strokeStyle = '#b87d14';
+          ctx.lineWidth = 3 * u;
+          ctx.stroke();
+          if (!isEditorMode) {
+            ctx.fillStyle = '#b87d14';
+            ctx.beginPath(); ctx.arc(f.x + f.r * 0.78, f.y - f.r * 0.78, 7 * u, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `900 ${Math.round(9 * u)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('✓', f.x + f.r * 0.78, f.y - f.r * 0.78 + 0.5);
+          }
+        }
+
+        if (f.type === 'vanguard') {
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.strokeStyle = meta.color;
+          ctx.lineWidth = 2.4 * u;
+          [-1, 1].forEach(dir => {
+            ctx.beginPath();
+            ctx.moveTo(dir * (f.r + 1 * u), -5 * u);
+            ctx.lineTo(dir * (f.r + 7 * u), 0);
+            ctx.lineTo(dir * (f.r + 1 * u), 5 * u);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        drawHexagon(f.x, f.y, f.r);
+        ctx.fillStyle = meta.color;
+        ctx.fill();
+        ctx.lineWidth = (f.type === 'citadel' ? 3.5 : 2.1) * u;
+        ctx.strokeStyle = '#2c241d';
+        ctx.stroke();
+
+        drawHexagon(f.x, f.y, f.r - 4.4 * u);
+        ctx.strokeStyle = (f.type === 'capital' || f.type === 'citadel') ? 'rgba(247,241,227,0.88)' : 'rgba(247,241,227,0.45)';
+        ctx.lineWidth = (f.type === 'capital' || f.type === 'citadel' ? 1.5 : 1.0) * u;
+        ctx.stroke();
+
+        drawFortIcon(f);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.round(14 * u)}px -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(Math.round(f.troops)), f.x, f.y + (f.type === 'shield' || f.type === 'vanguard' || f.type === 'citadel' ? 4 * u : 1));
+
+        ctx.fillStyle = '#2c241d';
+        ctx.font = `800 ${Math.round(9.5 * u)}px -apple-system, sans-serif`;
+        const rateLabel = f.type === 'citadel' ? `+${f.rate}/7.5s` : `+${f.rate}/5s`;
+        ctx.fillText(rateLabel, f.x, f.y + f.r + 10 * u);
+        ctx.restore();
+      }
+
+      // Draw Shield Fort Faction-Colored Solid Aura & Central Pass Tactical Ink-Dashed Ring
+      function drawRanges(list, highlightIdx) {
+        const u = baseUnit;
+        for (let i = 0; i < list.length; i++) {
+          const f = list[i];
+          if (f.type === 'shield') {
+            const R = getEffectiveRange(f);
+            const meta = getFactionMeta(f.owner);
+            const isNeutral = f.owner === 'neutral';
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, R, 0, Math.PI * 2);
+            ctx.fillStyle = isNeutral ? 'rgba(74, 66, 56, 0.11)' : `rgba(${meta.rgb}, 0.13)`;
+            ctx.fill();
+            ctx.strokeStyle = i === highlightIdx ? '#b87d14' : (isNeutral ? 'rgba(44, 34, 24, 0.38)' : `rgba(${meta.rgb}, 0.48)`);
+            ctx.lineWidth = i === highlightIdx ? 2.5 * u : 1.35 * u;
+            ctx.stroke();
+            ctx.restore();
+          } else if (f.type === 'citadel') {
+            const R = getEffectiveRange(f);
+            const meta = getFactionMeta(f.owner);
+            const flash = f.shotFlash > 0;
+            const ringAlpha = flash ? 0.95 : (f.owner === 'neutral' ? 0.62 : 0.78);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, R, 0, Math.PI * 2);
+            ctx.setLineDash([12 * u, 5 * u, 2 * u, 5 * u]);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = i === highlightIdx ? '#b87d14' : `rgba(${meta.rgb}, ${ringAlpha})`;
+            ctx.lineWidth = i === highlightIdx ? 2.6 * u : (flash ? 2.8 * u : 2.0 * u);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      function drawTargetCrosshair(cx, cy, u) {
+        const r = 4.6 * u;
+        const arm = 7.2 * u;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.lineCap = 'round';
+
+        ctx.strokeStyle = 'rgba(247, 241, 227, 0.92)';
+        ctx.lineWidth = 3.2 * u;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.moveTo(-arm, 0); ctx.lineTo(arm, 0);
+        ctx.moveTo(0, -arm); ctx.lineTo(0, arm);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#8F2D1E';
+        ctx.lineWidth = 1.65 * u;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.moveTo(-arm, 0); ctx.lineTo(-r * 0.42, 0);
+        ctx.moveTo(r * 0.42, 0); ctx.lineTo(arm, 0);
+        ctx.moveTo(0, -arm); ctx.lineTo(0, -r * 0.42);
+        ctx.moveTo(0, r * 0.42); ctx.lineTo(0, arm);
+        ctx.stroke();
+
+        ctx.fillStyle = '#8F2D1E';
+        ctx.beginPath();
+        ctx.arc(0, 0, 1.3 * u, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawTroop(tr) {
+        const meta = getFactionMeta(tr.owner);
+        const u = baseUnit;
+        const ang = Math.atan2(tr.ty - tr.y, tr.tx - tr.x);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -(game.elapsed * 22);
+        ctx.moveTo(tr.x, tr.y);
+        ctx.lineTo(tr.tx, tr.ty);
+        ctx.strokeStyle = meta.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2 * u;
+        ctx.stroke();
+        ctx.restore();
+
+        if (tr.isVanguard) {
+          ctx.save();
+          ctx.strokeStyle = meta.color;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 1.8 * u;
+          [-4 * u, 4 * u].forEach(off => {
+            const px = tr.x - Math.sin(ang) * off;
+            const py = tr.y + Math.cos(ang) * off;
+            ctx.beginPath();
+            ctx.moveTo(px - Math.cos(ang) * 20 * u, py - Math.sin(ang) * 20 * u);
+            ctx.lineTo(px - Math.cos(ang) * 6 * u, py - Math.sin(ang) * 6 * u);
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(tr.x, tr.y);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(8 * u, 0); ctx.lineTo(-6 * u, -6 * u); ctx.lineTo(-3 * u, 0); ctx.lineTo(-6 * u, 6 * u);
+        ctx.closePath();
+        ctx.fillStyle = meta.color;
+        ctx.fill();
+        ctx.strokeStyle = '#f7f1e3';
+        ctx.lineWidth = 1.4 * u;
+        ctx.stroke();
+        ctx.restore();
+
+        const txt = String(Math.round(tr.count));
+        const pw = Math.max(22 * u, (txt.length * 7 + 10) * u), ph = 15 * u;
+        const bx = tr.x - pw / 2, by = tr.y - 22 * u;
+        ctx.save();
+        ctx.fillStyle = 'rgba(247, 241, 227, 0.94)';
+        ctx.strokeStyle = meta.color;
+        ctx.lineWidth = 1.6 * u;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(bx, by, pw, ph, 6 * u); else ctx.rect(bx, by, pw, ph);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = meta.color;
+        ctx.font = `900 ${Math.round(10 * u)}px -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(txt, tr.x, by + ph / 2 + 0.5);
+
+        let rightBadgeX = bx + pw + 8 * u;
+        if (tr.slowed) {
+          const slowColor = tr.slowed === 'neutral' ? '#2c241d' : getFactionMeta(tr.slowed).color;
+          const ax = rightBadgeX, ay = by + ph / 2 + Math.sin(game.elapsed * 7) * 1.6 * u;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay - 5 * u); ctx.lineTo(ax, ay + 4 * u);
+          ctx.moveTo(ax - 3.5 * u, ay + 1 * u); ctx.lineTo(ax, ay + 5 * u); ctx.lineTo(ax + 3.5 * u, ay + 1 * u);
+          ctx.strokeStyle = '#f7f1e3'; ctx.lineWidth = 3.6 * u; ctx.stroke();
+          ctx.strokeStyle = slowColor; ctx.lineWidth = 2 * u; ctx.stroke();
+          rightBadgeX += 11 * u;
+        }
+
+        if (tr.lockedByCitadel) {
+          const pulseScale = 1 + Math.sin(game.elapsed * 9) * 0.08;
+          drawTargetCrosshair(rightBadgeX + 2 * u, by + ph / 2, u * pulseScale);
+        }
+        ctx.restore();
+      }
+
+      function drawSentryArrow(a) {
+        const u = baseUnit;
+        const p = clamp(a.t / a.dur, 0, 1);
+        const alpha = 1 - p * 0.82;
+        const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(a.x2, a.y2);
+        ctx.strokeStyle = '#f7df9c'; ctx.lineWidth = 7.5 * u; ctx.lineCap = 'round'; ctx.stroke();
+        ctx.strokeStyle = a.color; ctx.lineWidth = 3.2 * u; ctx.stroke();
+
+        ctx.translate(a.x2, a.y2);
+        ctx.rotate(ang);
+        ctx.beginPath();
+        ctx.moveTo(7 * u, 0); ctx.lineTo(-10 * u, -7.5 * u); ctx.lineTo(-5 * u, 0); ctx.lineTo(-10 * u, 7.5 * u);
+        ctx.closePath();
+        ctx.fillStyle = a.color; ctx.fill();
+        ctx.strokeStyle = '#f7f1e3'; ctx.lineWidth = 1.6 * u; ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderFrame() {
+        if (!ctx) return;
+        if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0, wrapW, wrapH);
+        else { ctx.fillStyle = '#f2e8d5'; ctx.fillRect(0, 0, wrapW, wrapH); }
+
+        if (game.mode === 'home') return;
+
+        const p = playRect;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(44, 36, 29, 0.35)';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.restore();
+
+        if (game.mode === 'editor') {
+          const fakeForts = editor.nodes.map((n, i) => {
+            const ownerId = n.owner === 'neutral' ? 'neutral' :
+              (n.owner === 'player' ? config.playerFaction : FACTIONS.filter(f => f.id !== config.playerFaction)[Number(n.owner.slice(2)) - 1]?.id || 'red');
+            return createFort(i, n.nx, n.ny, n.type, ownerId, n.troops, n.rangeScale);
+          });
+          drawRanges(fakeForts, editor.selectedIdx);
+          fakeForts.forEach((f, i) => drawFortress(f, i === editor.selectedIdx, true));
+
+          if (editor.pinchFlash > 0 && editor.selectedIdx >= 0 && fakeForts[editor.selectedIdx]) {
+            const f = fakeForts[editor.selectedIdx];
+            const effPct = f.type === 'citadel'
+              ? Math.round((getEffectiveRange(f) / Math.max(1, playScale * 0.1989)) * 100)
+              : Math.round(f.rangeScale * 100);
+            ctx.save();
+            ctx.fillStyle = '#2c241d';
+            ctx.font = `900 ${Math.round(12 * baseUnit)}px -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`範圍 ${effPct}%`, f.x, f.y - f.r - 14 * baseUnit);
+            ctx.restore();
+          }
+          return;
+        }
+
+        drawRanges(game.fortresses, -1);
+
+        for (const f of game.fortresses) {
+          if (f.supplyTargetId === null) continue;
+          const t = game.fortresses.find(x => x.id === f.supplyTargetId);
+          if (!t) continue;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([4, 5]);
+          ctx.lineDashOffset = -(game.elapsed * 16);
+          ctx.moveTo(f.x, f.y); ctx.lineTo(t.x, t.y);
+          ctx.strokeStyle = '#2E6B4E'; ctx.lineWidth = 2.2 * baseUnit; ctx.stroke();
+          ctx.restore();
+        }
+
+        if (ptr.dragging && ptr.downFort) {
+          const hover = findFortAt(ptr.x, ptr.y);
+          const isSupport = hover && hover.owner === game.factions[0].id && hover.id !== ptr.downFort.id;
+          const sources = game.selectedIds.has(ptr.downFort.id)
+            ? game.fortresses.filter(f => game.selectedIds.has(f.id) && (!hover || f.id !== hover.id))
+            : [ptr.downFort];
+          let estTotal = 0;
+          sources.forEach(s => { if (s.troops >= 2) estTotal += Math.max(1, Math.floor(s.troops * game.dispatchRatio)); });
+
+          ctx.save();
+          ctx.setLineDash([7, 5]);
+          ctx.lineWidth = 2.8 * baseUnit;
+          ctx.strokeStyle = isSupport ? '#2E6B4E' : '#b87d14';
+          const tx = hover ? hover.x : ptr.x, ty = hover ? hover.y : ptr.y;
+          for (const s of sources) {
+            ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(tx, ty); ctx.stroke();
+          }
+          if (hover && hover.id !== ptr.downFort.id) {
+            ctx.setLineDash([]);
+            ctx.fillStyle = isSupport ? '#2E6B4E' : '#A62C2B';
+            ctx.font = `900 ${Math.round(12 * baseUnit)}px -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(isSupport ? `支援 +${estTotal}` : `進攻 ${estTotal}`, hover.x, hover.y - hover.r - 12 * baseUnit);
+          }
+          ctx.restore();
+        }
+
+        for (const tr of game.troops) drawTroop(tr);
+        for (const f of game.fortresses) drawFortress(f, game.selectedIds.has(f.id), false);
+        for (const ar of game.arrows) drawSentryArrow(ar);
+
+        for (const ef of game.effects) {
+          const pr = clamp(ef.t / ef.dur, 0, 1);
+          ctx.save();
+          ctx.globalAlpha = 1 - pr;
+          if (ef.type === 'ring') {
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, ef.r + (ef.maxR - ef.r) * pr, 0, Math.PI * 2);
+            ctx.strokeStyle = ef.color; ctx.lineWidth = 2.4 * baseUnit; ctx.stroke();
+          } else if (ef.type === 'text') {
+            ctx.fillStyle = ef.color;
+            ctx.font = `900 ${Math.round(13 * baseUnit)}px -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(ef.text, ef.x, ef.y - pr * 18 * baseUnit);
+          }
+          ctx.restore();
+        }
+      }
+
+      // ==========================================
+      // 10. Controls (Multi-Select Double-Tap Support Priority & Auto-Deselect)
+      // ==========================================
+      function findFortAt(x, y) {
+        for (let i = game.fortresses.length - 1; i >= 0; i--) {
+          const f = game.fortresses[i];
+          if (Math.hypot(x - f.x, y - f.y) <= f.r + 12 * baseUnit) return f;
+        }
+        return null;
+      }
+
+      function dispatchFromSelected(target) {
+        const pId = game.factions[0].id;
+        let sentAny = false;
+        for (const id of game.selectedIds) {
+          const src = game.fortresses.find(f => f.id === id);
+          if (src && src.owner === pId && src.id !== target.id) {
+            if (dispatchTroops(src, target, game.dispatchRatio, true)) sentAny = true;
+          }
+        }
+        if (sentAny) {
+          game.selectedIds.clear();
+          updateBottomUI();
+        }
+        return sentAny;
+      }
+
+      function hasOtherSelectedOwnForts(targetId) {
+        const pId = game.factions[0]?.id;
+        for (const id of game.selectedIds) {
+          if (id !== targetId) {
+            const f = game.fortresses.find(x => x.id === id);
+            if (f && f.owner === pId) return true;
+          }
+        }
+        return false;
+      }
+
+      function onPlayPointerDown(e) {
+        if (game.ended) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const hit = findFortAt(x, y);
+        ptr.active = true; ptr.id = e.pointerId;
+        ptr.startX = x; ptr.startY = y; ptr.x = x; ptr.y = y;
+        ptr.downFort = hit; ptr.dragging = false;
+      }
+
+      function onPlayPointerMove(e) {
+        if (!ptr.active || e.pointerId !== ptr.id) return;
+        const rect = canvas.getBoundingClientRect();
+        ptr.x = e.clientX - rect.left; ptr.y = e.clientY - rect.top;
+        const pId = game.factions[0]?.id;
+        if (!ptr.dragging && ptr.downFort && ptr.downFort.owner === pId && Math.hypot(ptr.x - ptr.startX, ptr.y - ptr.startY) > 14) {
+          ptr.dragging = true;
+          game.selectedIds.add(ptr.downFort.id);
+          updateBottomUI();
+        }
+        if (ptr.dragging) {
+          const hover = findFortAt(ptr.x, ptr.y);
+          if (hover && hover.owner === pId && !game.selectedIds.has(hover.id)) {
+            game.selectedIds.add(hover.id);
+            updateBottomUI();
+          }
+        }
+      }
+
+      function onPlayPointerUp(e) {
+        if (!ptr.active || e.pointerId !== ptr.id) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const target = findFortAt(x, y);
+        const pId = game.factions[0]?.id;
+
+        if (ptr.dragging && ptr.downFort && ptr.downFort.owner === pId) {
+          if (target && target.id !== ptr.downFort.id) {
+            dispatchFromSelected(target);
+          }
+        } else if (target) {
+          if (game.supplyMode) {
+            if (target.owner === pId) {
+              for (const id of game.selectedIds) {
+                const src = game.fortresses.find(f => f.id === id);
+                if (src && src.owner === pId) src.supplyTargetId = src.id === target.id ? null : target.id;
+              }
+              game.supplyMode = false;
+              game.selectedIds.clear();
+              showToast('已更新自動補給線');
+              updateBottomUI();
+            }
+          } else if (target.owner === pId) {
+            const now = performance.now();
+            const isDoubleTap = (ptr.lastTapId === target.id && (now - ptr.lastTapTime) < 360);
+            const otherSelected = hasOtherSelectedOwnForts(target.id);
+
+            if (isDoubleTap) {
+              if (otherSelected) {
+                dispatchFromSelected(target);
+              } else {
+                game.selectedIds.clear();
+                game.fortresses.forEach(f => { if (f.owner === pId) game.selectedIds.add(f.id); });
+                updateBottomUI();
+              }
+              ptr.lastTapId = null;
+              ptr.lastTapTime = 0;
+            } else {
+              if (game.selectedIds.has(target.id)) game.selectedIds.delete(target.id);
+              else game.selectedIds.add(target.id);
+              ptr.lastTapId = target.id;
+              ptr.lastTapTime = now;
+              updateBottomUI();
+            }
+          } else if (game.selectedIds.size > 0) {
+            dispatchFromSelected(target);
+          }
+        } else {
+          game.selectedIds.clear();
+          game.supplyMode = false;
+          updateBottomUI();
+        }
+        ptr.active = false; ptr.dragging = false; ptr.downFort = null;
+      }
+
+      // ==========================================
+      // 11. Custom Map Editor (Tap-to-Cycle + Pinch-to-Zoom + 68% Width Cap)
+      // ==========================================
+      const OWNER_CYCLE = ['neutral', 'player', 'ai1', 'ai2', 'ai3'];
+      const TYPE_CYCLE = ['small', 'medium', 'shield', 'vanguard', 'citadel', 'capital'];
+      const OWNER_NAMES = { neutral: '中立', player: '玩家', ai1: '電腦1', ai2: '電腦2', ai3: '電腦3' };
+
+      function openEditor(mapObj) {
+        game.mode = 'editor';
+        game.paused = true;
+        $('startModal').style.display = 'none';
+        $('resultModal').style.display = 'none';
+        setBattleHUDVisible(false);
+        $('editorTopBar').style.display = 'flex';
+        $('editorBottomBar').style.display = 'flex';
+        resizeCanvas();
+
+        if (mapObj) {
+          editor.mapId = mapObj.id || null;
+          editor.mapName = mapObj.name || '自訂六角戰場';
+          editor.nodes = mapObj.nodes.map(normalizeNode);
+        } else if (!game.launchedFromEditor) {
+          editor.mapId = null;
+          editor.mapName = '自訂六角戰場';
+          editor.nodes = [];
+        }
+        editor.selectedIdx = -1;
+        editor.pointers.clear();
+        editor.pinchActive = false;
+        updateEditorUI();
+      }
+
+      function updateEditorUI() {
+        const symMap = { none: '無對稱', v: '上下對稱', quad: '四向對稱' };
+        $('edSymBtn').textContent = symMap[editor.symmetry];
+
+        const pal = $('edPalette');
+        pal.innerHTML = '';
+        BRUSHES.forEach(b => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-xs' + (editor.brush === b.id ? ' btn-active' : '');
+          btn.textContent = b.label;
+          btn.onclick = () => { editor.brush = b.id; updateEditorUI(); };
+          pal.appendChild(btn);
+        });
+
+        const insp = $('editorInspector');
+        if (editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx]) {
+          const n = editor.nodes[editor.selectedIdx];
+          insp.style.display = 'block';
+          $('edInspTitle').textContent = getFortSpec(n.type).name + ' (再點切換類型)';
+          $('edOwnerBtn').textContent = '歸屬：' + (OWNER_NAMES[n.owner] || '中立');
+          $('edTroopVal').textContent = String(Math.round(n.troops));
+
+          const rRow = $('edRangeRow');
+          if (n.type === 'shield' || n.type === 'citadel') {
+            rRow.style.display = 'block';
+            const rawPct = Math.round(normScale(n.rangeScale) * 100);
+            if (n.type === 'citadel') {
+              const actualR = getEffectiveRange(n);
+              const effPct = Math.round((actualR / Math.max(1, playScale * 0.1989)) * 100);
+              const capped = effPct < rawPct;
+              $('edRangeVal').textContent = capped ? `範圍 ${effPct}% (上限68%寬)` : `範圍 ${rawPct}%`;
+              $('edRangeCapHint').textContent = '直徑上限為戰場寬度 68%';
+            } else {
+              $('edRangeVal').textContent = '範圍 ' + rawPct + '%';
+              $('edRangeCapHint').textContent = '雙指捏合／拉開可縮放';
+            }
+            $('edRangeSlider').value = String(rawPct);
+          } else {
+            rRow.style.display = 'none';
+          }
+        } else {
+          insp.style.display = 'none';
+        }
+      }
+
+      function findEditorNodeAt(x, y) {
+        for (let i = editor.nodes.length - 1; i >= 0; i--) {
+          const n = editor.nodes[i];
+          if (Math.hypot(x - toPxX(n.nx), y - toPxY(n.ny)) <= getFortSpec(n.type).r + 12 * baseUnit) return i;
+        }
+        return -1;
+      }
+
+      function addEditorNode(nx, ny, brush) {
+        const pts = [[nx, ny]];
+        if (editor.symmetry === 'v') pts.push([nx, 1 - ny]);
+        if (editor.symmetry === 'quad') pts.push([1 - nx, ny], [nx, 1 - ny], [1 - nx, 1 - ny]);
+        let added = false;
+        pts.forEach(([px, py], idx) => {
+          const cx = clamp(px, 0.06, 0.94), cy = clamp(py, 0.06, 0.94);
+          const tooClose = editor.nodes.some(n => Math.hypot((n.nx - cx) * playRect.w, (n.ny - cy) * playRect.h) < 38 * baseUnit);
+          if (!tooClose) {
+            const ow = (idx > 0 && brush.owner === 'player') ? 'ai1' : brush.owner;
+            editor.nodes.push({ nx: cx, ny: cy, type: brush.type, owner: ow, troops: brush.troops, rangeScale: 1.0 });
+            editor.selectedIdx = editor.nodes.length - 1;
+            added = true;
+          }
+        });
+        if (!added) showToast('距離其他堡壘過近，無法擺放');
+      }
+
+      let edDownPos = null, edMoved = false, edWasSelected = false;
+
+      function onEditorPointerDown(e) {
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        editor.pointers.set(e.pointerId, { x, y });
+
+        if (editor.pointers.size === 2) {
+          const pts = Array.from(editor.pointers.values());
+          const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
+          let idx = editor.selectedIdx;
+          if (idx < 0 || !editor.nodes[idx] || (editor.nodes[idx].type !== 'shield' && editor.nodes[idx].type !== 'citadel')) {
+            idx = editor.nodes.findIndex(n => {
+              if (n.type !== 'shield' && n.type !== 'citadel') return false;
+              const R = getEffectiveRange(n);
+              return Math.hypot(midX - toPxX(n.nx), midY - toPxY(n.ny)) <= R + 20;
+            });
+          }
+          if (idx >= 0) {
+            editor.selectedIdx = idx;
+            editor.pinchActive = true;
+            editor.pinchNodeIdx = idx;
+            editor.dragging = false;
+            editor.pinchStartDist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+            editor.pinchStartScale = normScale(editor.nodes[idx].rangeScale);
+            editor.pinchFlash = 1.0;
+            updateEditorUI();
+          }
+          return;
+        }
+
+        const hit = findEditorNodeAt(x, y);
+        edDownPos = { x, y };
+        edMoved = false;
+        if (hit >= 0) {
+          edWasSelected = (editor.selectedIdx === hit);
+          editor.selectedIdx = hit;
+          editor.dragging = true;
+          const n = editor.nodes[hit];
+          editor.dragOffsetX = x - toPxX(n.nx);
+          editor.dragOffsetY = y - toPxY(n.ny);
+          updateEditorUI();
+        } else if (x >= playRect.x && x <= playRect.x + playRect.w && y >= playRect.y && y <= playRect.y + playRect.h) {
+          edWasSelected = false;
+          const b = BRUSHES.find(k => k.id === editor.brush);
+          if (b && b.type) {
+            addEditorNode(toNormX(x), toNormY(y), b);
+            updateEditorUI();
+          } else {
+            editor.selectedIdx = -1;
+            updateEditorUI();
+          }
+        }
+      }
+
+      function onEditorPointerMove(e) {
+        if (!editor.pointers.has(e.pointerId)) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        editor.pointers.set(e.pointerId, { x, y });
+
+        if (edDownPos && Math.hypot(x - edDownPos.x, y - edDownPos.y) > 8) edMoved = true;
+
+        if (editor.pinchActive && editor.pointers.size === 2 && editor.nodes[editor.pinchNodeIdx]) {
+          const pts = Array.from(editor.pointers.values());
+          const dist = Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y));
+          editor.nodes[editor.pinchNodeIdx].rangeScale = normScale(editor.pinchStartScale * (dist / editor.pinchStartDist));
+          editor.pinchFlash = 1.0;
+          updateEditorUI();
+          return;
+        }
+
+        if (editor.dragging && editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx]) {
+          const n = editor.nodes[editor.selectedIdx];
+          n.nx = clamp(toNormX(x - editor.dragOffsetX), 0.06, 0.94);
+          n.ny = clamp(toNormY(y - editor.dragOffsetY), 0.06, 0.94);
+        }
+      }
+
+      function onEditorPointerUp(e) {
+        editor.pointers.delete(e.pointerId);
+        if (editor.pointers.size < 2) editor.pinchActive = false;
+        if (!edMoved && edWasSelected && editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx] && !editor.pinchActive) {
+          const n = editor.nodes[editor.selectedIdx];
+          const nextType = TYPE_CYCLE[(TYPE_CYCLE.indexOf(n.type) + 1) % TYPE_CYCLE.length];
+          n.type = nextType;
+          if (nextType === 'citadel' && n.troops < 30) n.troops = 50;
+          updateEditorUI();
+        }
+        editor.dragging = false;
+        edDownPos = null;
+      }
+
+      // ==========================================
+      // 12. Event Listeners & Viewport Management
+      // ==========================================
+      function toggleFullscreen() {
+        const doc = document;
+        const el = doc.documentElement;
+        if (!doc.fullscreenElement && !doc.webkitFullscreenElement) {
+          if (el.requestFullscreen) el.requestFullscreen().catch(() => showToast('瀏覽器不支援全螢幕'));
+          else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+          else showToast('此裝置請透過「加入主畫面」滿版遊玩');
+        } else {
+          if (doc.exitFullscreen) doc.exitFullscreen().catch(() => {});
+          else if (doc.webkitExitFullscreen) doc.webkitExitFullscreen();
+        }
+      }
+
+      function returnToHome() {
+        ['pauseModal', 'resultModal', 'restartModal', 'homeConfirmModal', 'overwhelmModal', 'customLibModal', 'preBattleModal', 'saveMapModal', 'mapCodeModal', 'powerPopover'].forEach(id => {
+          const el = $(id);
+          if (el) el.style.display = 'none';
+        });
+        game.mode = 'home';
+        game.paused = true;
+        game.elapsed = 0;
+        game.fortresses = [];
+        game.troops = [];
+        game.arrows = [];
+        game.selectedIds.clear();
+        const bar = $('powerBar');
+        if (bar) bar.innerHTML = '';
+
+        setBattleHUDVisible(false);
+        $('editorTopBar').style.display = 'none';
+        $('editorBottomBar').style.display = 'none';
+        $('editorInspector').style.display = 'none';
+        $('startModal').style.display = 'flex';
+        renderHomeSettings();
+        resizeCanvas();
+      }
+
+      function bindAllEvents() {
+        on('errCloseBtn', 'click', () => { $('errBanner').style.display = 'none'; });
+
+        on('factionGrid', 'click', e => {
+          const btn = e.target.closest('button[data-faction]');
+          if (!btn) return;
+          config.playerFaction = btn.getAttribute('data-faction') || 'blue';
+          renderHomeSettings();
+        });
+        on('aiCountGrid', 'click', e => {
+          const btn = e.target.closest('button[data-aicount]');
+          if (!btn) return;
+          config.aiCount = clamp(Number(btn.getAttribute('data-aicount')) || 1, 1, 3);
+          renderHomeSettings();
+        });
+        on('diffGrid', 'click', e => {
+          const btn = e.target.closest('button[data-diff]');
+          if (!btn) return;
+          config.difficulty = btn.getAttribute('data-diff') || 'easy';
+          renderHomeSettings();
+        });
+        on('sizeGrid', 'click', e => {
+          const btn = e.target.closest('button[data-size]');
+          if (!btn) return;
+          config.mapSize = btn.getAttribute('data-size') || 'medium';
+          renderHomeSettings();
+        });
+
+        on('shieldRandBtn', 'click', () => {
+          config.shieldCount = null;
+          renderHomeSettings();
+        });
+        on('shieldMinusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          config.shieldCount = config.shieldCount === null ? 0 : clamp(config.shieldCount - 1, 0, maxSp);
+          renderHomeSettings();
+        });
+        on('shieldPlusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          config.shieldCount = config.shieldCount === null ? Math.min(1, maxSp) : clamp(config.shieldCount + 1, 0, maxSp);
+          renderHomeSettings();
+        });
+
+        on('vanRandBtn', 'click', () => {
+          config.vanguardCount = null;
+          renderHomeSettings();
+        });
+        on('vanMinusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          config.vanguardCount = config.vanguardCount === null ? 0 : clamp(config.vanguardCount - 1, 0, maxSp);
+          renderHomeSettings();
+        });
+        on('vanPlusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          config.vanguardCount = config.vanguardCount === null ? Math.min(1, maxSp) : clamp(config.vanguardCount + 1, 0, maxSp);
+          renderHomeSettings();
+        });
+
+        on('citadelSeg', 'click', e => {
+          const btn = e.target.closest('button[data-cit]');
+          if (!btn) return;
+          config.citadelMode = btn.getAttribute('data-cit') || 'random';
+          renderHomeSettings();
+        });
+
+        on('btnStart', 'click', startRandomBattle);
+        on('btnCustomMaps', 'click', () => {
+          renderMapLibrary();
+          $('customLibModal').style.display = 'flex';
+        });
+        on('btnRules', 'click', () => { $('rulesModal').style.display = 'flex'; });
+        on('closeRulesTopBtn', 'click', () => { $('rulesModal').style.display = 'none'; });
+        on('closeRulesBtn', 'click', () => { $('rulesModal').style.display = 'none'; });
+
+        on('powerBarBtn', 'click', () => {
+          if (game.mode !== 'playing') return;
+          const p = $('powerPopover');
+          p.style.display = p.style.display === 'block' ? 'none' : 'block';
+          updateTopHUD();
+        });
+        on('closePowerBtn', 'click', () => { $('powerPopover').style.display = 'none'; });
+        on('speedBtn', 'click', () => {
+          const idx = SPEED_STEPS.indexOf(game.speed);
+          game.speed = SPEED_STEPS[(idx + 1) % SPEED_STEPS.length];
+          updateTopHUD();
+        });
+        on('fsBtn', 'click', toggleFullscreen);
+        on('topRestartBtn', 'click', () => {
+          if (game.mode !== 'playing') { startRandomBattle(); return; }
+          if (game.ended) { restartSameMap(); return; }
+          game.paused = true;
+          $('powerPopover').style.display = 'none';
+          $('restartModal').style.display = 'flex';
+        });
+        on('topPauseBtn', 'click', () => {
+          if (game.mode !== 'playing' || game.ended) return;
+          game.paused = true;
+          $('powerPopover').style.display = 'none';
+          $('pauseModal').style.display = 'flex';
+        });
+        on('topHomeBtn', 'click', () => {
+          if (game.mode === 'home') return;
+          if (game.ended) { returnToHome(); return; }
+          game.paused = true;
+          $('powerPopover').style.display = 'none';
+          $('homeConfirmModal').style.display = 'flex';
+        });
+
+        on('cancelHomeBtn', 'click', () => { $('homeConfirmModal').style.display = 'none'; game.paused = false; });
+        on('confirmHomeBtn', 'click', returnToHome);
+
+        on('closePauseBtn', 'click', () => { $('pauseModal').style.display = 'none'; game.paused = false; });
+        on('pmResumeBtn', 'click', () => { $('pauseModal').style.display = 'none'; game.paused = false; });
+        on('pmRestartBtn', 'click', () => { $('pauseModal').style.display = 'none'; $('restartModal').style.display = 'flex'; });
+        on('pmRulesBtn', 'click', () => { $('rulesModal').style.display = 'flex'; });
+        on('pmHomeBtn', 'click', returnToHome);
+
+        on('cancelRestartBtn', 'click', () => { $('restartModal').style.display = 'none'; game.paused = false; });
+        on('confirmRestartBtn', 'click', restartSameMap);
+
+        on('r25Btn', 'click', () => { game.dispatchRatio = 0.25; updateBottomUI(); });
+        on('r50Btn', 'click', () => { game.dispatchRatio = 0.50; updateBottomUI(); });
+        on('r75Btn', 'click', () => { game.dispatchRatio = 0.75; updateBottomUI(); });
+        on('r100Btn', 'click', () => { game.dispatchRatio = 1.00; updateBottomUI(); });
+        on('selectAllBtn', 'click', () => {
+          if (game.mode !== 'playing') return;
+          const pId = game.factions[0]?.id;
+          game.selectedIds.clear();
+          game.fortresses.forEach(f => { if (f.owner === pId) game.selectedIds.add(f.id); });
+          updateBottomUI();
+        });
+        on('supplyBtn', 'click', () => {
+          if (game.mode !== 'playing') return;
+          if (game.selectedIds.size === 0) { showToast('請先點選至少一座己方堡壘'); return; }
+          game.supplyMode = !game.supplyMode;
+          updateBottomUI();
+        });
+        on('deselectBtn', 'click', () => {
+          game.selectedIds.clear();
+          game.supplyMode = false;
+          updateBottomUI();
+        });
+
+        on('ovWinBtn', 'click', () => {
+          $('overwhelmModal').style.display = 'none';
+          endGame(true, '以壓倒性優勢迫使敵軍投降');
+        });
+        on('ovContBtn', 'click', () => {
+          $('overwhelmModal').style.display = 'none';
+          game.ovDismissed = true;
+          game.paused = false;
+        });
+        on('endSaveMapBtn', 'click', () => openSaveMapModal('match'));
+        on('endReplayBtn', 'click', restartSameMap);
+        on('endNewBtn', 'click', startRandomBattle);
+        on('endEditBtn', 'click', () => openEditor(null));
+        on('endHomeBtn', 'click', returnToHome);
+
+        on('closeSaveMapBtn', 'click', () => { $('saveMapModal').style.display = 'none'; });
+        on('cancelSaveMapBtn', 'click', () => { $('saveMapModal').style.display = 'none'; });
+        on('confirmSaveMapBtn', 'click', () => {
+          const name = ($('saveMapNameInput').value || '自訂六角戰場').trim().slice(0, 20);
+          const nodes = saveMapSource === 'editor'
+            ? editor.nodes.map(normalizeNode)
+            : (game.initialMapSnapshot ? game.initialMapSnapshot.nodes.map(normalizeNode) : []);
+          if (nodes.length < 2) { showToast('地圖堡壘數量不足'); return; }
+          const list = loadCustomMaps();
+          if (saveMapSource === 'editor' && editor.mapId) {
+            const idx = list.findIndex(x => x.id === editor.mapId);
+            const obj = { id: editor.mapId, name, nodes };
+            if (idx >= 0) list[idx] = obj; else list.unshift(obj);
+            editor.mapName = name;
+          } else {
+            const obj = { id: 'map_' + Date.now(), name, nodes };
+            list.unshift(obj);
+            if (saveMapSource === 'editor') { editor.mapId = obj.id; editor.mapName = name; }
+          }
+          saveCustomMaps(list);
+          $('saveMapModal').style.display = 'none';
+          showToast('✅ 已儲存至自訂地圖庫');
+        });
+
+        on('closeLibraryBtn', 'click', () => { $('customLibModal').style.display = 'none'; });
+        on('newMapBtn', 'click', () => {
+          $('customLibModal').style.display = 'none';
+          game.launchedFromEditor = false;
+          openEditor(null);
+        });
+        on('importMapBtn', 'click', () => openCodeModal('import', null));
+        on('closeCodeBtn', 'click', () => { $('mapCodeModal').style.display = 'none'; });
+        on('cancelCodeBtn', 'click', () => { $('mapCodeModal').style.display = 'none'; });
+        on('confirmCodeBtn', 'click', () => {
+          const ta = $('mapCodeText');
+          if (codeMode === 'export') {
+            ta.select();
+            try { document.execCommand('copy'); $('mapCodeMsg').textContent = '已複製到剪貼簿！'; }
+            catch (_) { $('mapCodeMsg').textContent = '請手動全選複製'; }
+          } else {
+            try {
+              const m = decodeMapCode(ta.value);
+              const list = loadCustomMaps();
+              list.unshift(m);
+              saveCustomMaps(list);
+              $('mapCodeModal').style.display = 'none';
+              renderMapLibrary();
+              showToast('匯入成功：' + m.name);
+            } catch (err) {
+              $('mapCodeMsg').textContent = err.message || '代碼無效';
+            }
+          }
+        });
+
+        on('closeLaunchBtn', 'click', () => { $('preBattleModal').style.display = 'none'; });
+        on('cancelLaunchBtn', 'click', () => { $('preBattleModal').style.display = 'none'; });
+        on('confirmLaunchBtn', 'click', () => {
+          if (!pendingLaunch.mapObj) return;
+          config.difficulty = pendingLaunch.difficulty;
+          config.playerFaction = pendingLaunch.playerFaction;
+          renderHomeSettings();
+          startCustomBattle(pendingLaunch.mapObj, pendingLaunch.fromEditor);
+        });
+
+        on('edBackBtn', 'click', returnToHome);
+        on('edSymBtn', 'click', () => {
+          const seq = ['none', 'v', 'quad'];
+          editor.symmetry = seq[(seq.indexOf(editor.symmetry) + 1) % seq.length];
+          updateEditorUI();
+        });
+        on('edClearBtn', 'click', () => { editor.nodes = []; editor.selectedIdx = -1; updateEditorUI(); });
+        on('edSaveBtn', 'click', () => openSaveMapModal('editor'));
+        on('edTestBtn', 'click', () => {
+          const tempMap = { id: editor.mapId || 'test', name: editor.mapName || '試玩地圖', nodes: editor.nodes.map(normalizeNode) };
+          openLaunchCustomModal(tempMap, true);
+        });
+
+        on('edOwnerBtn', 'click', () => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (!n) return;
+          const idx = OWNER_CYCLE.indexOf(n.owner);
+          n.owner = OWNER_CYCLE[(idx + 1) % OWNER_CYCLE.length];
+          updateEditorUI();
+        });
+
+        const adjTroops = d => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (!n) return;
+          n.troops = clamp(Math.round(n.troops + d), 1, 160);
+          updateEditorUI();
+        };
+        on('edTroopM5', 'click', () => adjTroops(-5));
+        on('edTroopM1', 'click', () => adjTroops(-1));
+        on('edTroopP1', 'click', () => adjTroops(1));
+        on('edTroopP5', 'click', () => adjTroops(5));
+        on('edDeleteBtn', 'click', () => {
+          if (editor.selectedIdx >= 0) {
+            editor.nodes.splice(editor.selectedIdx, 1);
+            editor.selectedIdx = -1;
+            updateEditorUI();
+          }
+        });
+
+        const setRangePct = pct => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (!n) return;
+          n.rangeScale = normScale(pct / 100);
+          editor.pinchFlash = 1.0;
+          updateEditorUI();
+        };
+        on('edRangeSlider', 'input', e => setRangePct(Number(e.target.value)));
+        on('edRangeMinus', 'click', () => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (n) setRangePct(Math.round(normScale(n.rangeScale) * 100) - 10);
+        });
+        on('edRangePlus', 'click', () => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (n) setRangePct(Math.round(normScale(n.rangeScale) * 100) + 10);
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', () => {
+        try {
+          setBattleHUDVisible(false);
+          renderHomeSettings();
+          bindAllEvents();
+        } catch (err) {
+          window.onerror(err && err.message ? err.message : '初始化異常');
+        }
+
+        canvas = $('gameCanvas');
+        ctx = canvas ? canvas.getContext('2d') : null;
+        if (canvas && ctx) {
+          resizeCanvas();
+          const onViewportChange = () => {
+            resizeCanvas();
+            setTimeout(resizeCanvas, 80);
+          };
+          if (window.ResizeObserver && $('canvasWrap')) {
+            try {
+              const ro = new ResizeObserver(onViewportChange);
+              ro.observe($('canvasWrap'));
+            } catch (_) {}
+          }
+          window.addEventListener('resize', onViewportChange);
+          window.addEventListener('orientationchange', onViewportChange);
+          document.addEventListener('fullscreenchange', onViewportChange);
+          document.addEventListener('webkitfullscreenchange', onViewportChange);
+          if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange);
+
+          canvas.addEventListener('pointerdown', e => {
+            if (game.mode === 'playing') onPlayPointerDown(e);
+            else if (game.mode === 'editor') onEditorPointerDown(e);
+          });
+          canvas.addEventListener('pointermove', e => {
+            if (game.mode === 'playing') onPlayPointerMove(e);
+            else if (game.mode === 'editor') onEditorPointerMove(e);
+          });
+          const endHandler = e => {
+            if (game.mode === 'playing') onPlayPointerUp(e);
+            else if (game.mode === 'editor') onEditorPointerUp(e);
+          };
+          canvas.addEventListener('pointerup', endHandler);
+          canvas.addEventListener('pointercancel', endHandler);
+        }
+
+        let lastTime = performance.now();
+        function loop(now) {
+          const dt = Math.min(0.05, (now - lastTime) / 1000);
+          lastTime = now;
+          if (editor.pinchFlash > 0) editor.pinchFlash = Math.max(0, editor.pinchFlash - dt * 1.4);
+          updateGame(dt);
+          renderFrame();
+          requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
