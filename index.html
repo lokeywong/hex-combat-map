@@ -128,10 +128,13 @@
       border-radius: 12px; box-shadow: 0 10px 26px rgba(35, 25, 14, 0.24); padding: 10px 12px;
     }
     #editorInspector {
-      position: absolute; bottom: 8px; left: 8px; right: 8px; max-width: 520px; margin: 0 auto;
-      z-index: 25; display: none; background: #f7f1e3; border: 2px solid #9c8a6e;
-      border-radius: 12px; box-shadow: 0 8px 20px rgba(35, 25, 14, 0.22); padding: 8px 10px;
+      position: absolute; top: 8px; left: 8px; right: auto; bottom: auto;
+      width: min(330px, calc(100% - 16px));
+      z-index: 25; display: none; background: rgba(247, 241, 227, 0.97); border: 2px solid #9c8a6e;
+      border-radius: 12px; box-shadow: 0 8px 20px rgba(35, 25, 14, 0.24); padding: 8px 10px;
+      touch-action: none; cursor: grab;
     }
+    #editorInspector.dragging-insp { cursor: grabbing; box-shadow: 0 12px 28px rgba(35, 25, 14, 0.34); }
     #errBanner {
       position: fixed; top: 8px; left: 8px; right: 8px; z-index: 999;
       display: none; background: #8c3b36; color: #ffffff; border-radius: 10px;
@@ -213,6 +216,7 @@
       display: inline-flex; align-items: center; justify-content: center; padding: 0;
     }
     .stepper-btn:active { transform: scale(0.92); }
+    .stepper-btn:disabled, .pill-circle:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
     .stepper-val { min-width: 28px; text-align: center; font-size: 12px; font-weight: 900; color: #2c241d; }
     .pill-mini {
       height: 26px; padding: 0 9px; border-radius: 8px;
@@ -331,7 +335,10 @@
 
             <!-- 5. 特殊堡壘配置 -->
             <div class="section">
-              <span class="section-label">5. 特殊堡壘配置</span>
+              <div class="row-between" style="margin-bottom:5px;">
+                <span class="section-label" style="margin-bottom:0;">5. 特殊堡壘配置</span>
+                <span id="specialBudgetHint" style="font-size:11px; font-weight:800; color:#6c5d4c;"></span>
+              </div>
               <div class="sub-box" style="display:flex; flex-direction:column; gap:8px;">
                 <div class="sp-row">
                   <span class="sp-name">🛡️ 盾牌堡 <span id="shieldCapLabel" style="font-weight:700; color:#6c5d4c;">(0–3)</span></span>
@@ -349,6 +356,15 @@
                     <button id="vanMinusBtn" type="button" class="stepper-btn">−</button>
                     <span id="vanValLabel" class="stepper-val">隨機</span>
                     <button id="vanPlusBtn" type="button" class="stepper-btn">＋</button>
+                  </div>
+                </div>
+                <div class="sp-row">
+                  <span class="sp-name">🗼 守塔 <span id="towerCapLabel" style="font-weight:700; color:#6c5d4c;">(0–3)</span></span>
+                  <div class="sp-controls">
+                    <button id="towerRandBtn" type="button" class="pill-mini active">隨機</button>
+                    <button id="towerMinusBtn" type="button" class="stepper-btn">−</button>
+                    <span id="towerValLabel" class="stepper-val">隨機</span>
+                    <button id="towerPlusBtn" type="button" class="stepper-btn">＋</button>
                   </div>
                 </div>
                 <div class="sp-row">
@@ -382,10 +398,17 @@
       </div>
 
       <div id="editorInspector">
-        <div class="row-between" style="margin-bottom:6px; flex-wrap:wrap;">
-          <span id="edInspTitle" style="font-size:12px; font-weight:900;">堡壘設定</span>
+        <div class="row-between" style="margin-bottom:6px; gap:6px;">
+          <span id="edInspTitle" style="font-size:12px; font-weight:900; color:#2c241d; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">⋮⋮ 堡壘設定（可拖動空白處）</span>
+          <div class="row" style="gap:4px; flex-shrink:0;">
+            <button id="edTypeCycleBtn" type="button" class="btn btn-xs">換類型</button>
+            <button id="edCloseInspBtn" type="button" class="btn btn-xs">✕</button>
+          </div>
+        </div>
+        <div id="edOwnerRow" class="grid-5" style="margin-bottom:6px; gap:4px;"></div>
+        <div class="row-between" style="margin-bottom:6px;">
+          <span style="font-size:11px; font-weight:800; color:#5a4d3e;">初始兵力</span>
           <div class="row" style="gap:4px;">
-            <button id="edOwnerBtn" type="button" class="btn btn-xs">歸屬：中立</button>
             <button id="edTroopM5" type="button" class="btn btn-xs">-5</button>
             <button id="edTroopM1" type="button" class="btn btn-xs">-1</button>
             <span id="edTroopVal" style="min-width:26px; text-align:center; font-weight:900; font-size:12px;">20</span>
@@ -429,8 +452,8 @@
     <!-- Map Editor Bottom Palette -->
     <footer id="editorBottomBar" class="bar" style="display:none;">
       <div class="bar-inner">
-        <div class="hint-strip"><span class="hint-text">點畫布擺放六角堡壘・拖曳微調・雙指捏合縮放盾牌／關隘範圍圈</span></div>
-        <div id="edPalette" class="grid-5"></div>
+        <div class="hint-strip"><span id="edHintText" class="hint-text">點選堡壘開啟設定視窗・拖曳移動位置・點下方類型再建堡</span></div>
+        <div id="edPalette" class="grid-4"></div>
       </div>
     </footer>
   </div>
@@ -571,19 +594,20 @@
           • <b>小型／中型據點</b>：+3～+4/5秒（上限 50）、+6/5秒（上限 70）。<br>
           • <b>🛡️ 盾牌堡</b>：+4/5秒（上限 55），周圍為<b>半透明實心光環</b>（中立為炭墨灰、佔領後即時轉為陣營代表色）。<b>無論中立或陣營佔領皆享有 25% 防守加成</b>（每 4 名進攻兵才能抵銷 3 名守軍）；中立時光環會令<b>所有經過的部隊</b>減速 50% 並顯示炭墨色向下箭嘴（<b>↓</b>），被佔領後則僅對敵軍減速並顯示該陣營色向下箭嘴。<br>
           • <b>➹ 先鋒營</b>：開局 14 兵，+5/5秒（上限 60），派出部隊享 <b>1.5 倍行軍速度</b>並附帶疾行尾跡。<br>
+          • <b>🗼 守塔</b>：開局 18 中立守軍，佔領後 +4/5秒（上限 40），周圍為較細淡的<b>單層等距短虛線圈</b>（半徑約中央關隘 75%）。每 5 秒（無論中立或已佔領）對圈內最多 1 支非友軍部隊發射哨戒箭矢削減 <b>3 兵</b>；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。<br>
           • <b>🏯 中央關隘</b>：開局 50 中立守軍，佔領後 +8/7.5秒（上限 160），周圍為<b>純圓形兵法墨跡虛線圈</b>（長劃—短點虛線，中立為深炭墨色、佔領後轉為陣營色；直徑上限為戰場寬度 68%，保留左右側翼繞行走廊）。每 5 秒（無論中立或已佔領）對圈內最多 2 支非友軍部隊發射哨戒箭矢各削減 <b>5 兵</b>；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。
         </div>
         <div class="sub-box">
           <strong>👆 操作與支援手勢</strong><br>
           • <b>單擊己方</b>：選取／取消選取；<b>派兵後自動取消選取</b>。<br>
           • <b>單擊敵方／中立</b>：依底部比例（25%–100%）派兵進攻。<br>
-          • <b>支援己方堡</b>：先點選一座或多座己方堡壘，再雙擊或拖曳至目標己方堡即可集火支援並自動取消選取；未選取其他己方堡時雙擊己方堡則全選己方所有堡壘。<br>
+          • <b>支援己方堡</b>：先點選一座或多座己方堡壘，再雙擊或拖曳至目標己方堡即可集火支援並自動取消選取。<br>
           • <b>補給線</b>：選取己方堡壘後按「補給線」，再點目標己方堡壘建立每 5 秒自動輸送。
         </div>
         <div class="sub-box">
           <strong>🏆 壓倒性勝利與自訂地圖</strong><br>
-          • 開局滿 20 秒後，己方同時掌握總兵力 ≥ 85% 與堡壘數 ≥ 75% 並持續 2.5 秒，自動暫停詢問是否宣告勝利或繼續掃蕩全圖。<br>
-          • 自訂地圖支援無對稱／上下對稱／四向對稱、雙指捏合縮放盾牌／關隘範圍圈，並在點「開始」或「試玩」後再選擇電腦難度。
+          • 開局滿 30 秒後，己方同時掌握總兵力 ≥ 75% 與堡壘數 ≥ 70% 並持續 2.0 秒，自動暫停詢問是否宣告勝利或繼續掃蕩全圖。<br>
+          • 自訂地圖支援無對稱／上下對稱／四向對稱、雙指捏合縮放盾牌／守塔／關隘範圍圈，並在點「開始」或「試玩」後再選擇電腦難度。
         </div>
       </div>
       <div class="card-footer">
@@ -768,6 +792,7 @@
         if (type === 'medium')   return { r: 21 * u,   rate: 6, cap: 70,  name: '中型據點' };
         if (type === 'shield')   return { r: 20 * u,   rate: 4, cap: 55,  name: '盾牌堡' };
         if (type === 'vanguard') return { r: 21 * u,   rate: 5, cap: 60,  name: '先鋒營' };
+        if (type === 'tower')    return { r: 19.5 * u, rate: 4, cap: 40,  name: '守塔' };
         if (type === 'citadel')  return { r: 26 * u,   rate: 8, cap: 160, name: '中央關隘' };
         return { r: 19 * u, rate: 4, cap: 50, name: '據點' };
       }
@@ -782,9 +807,14 @@
         return Math.min(rawRadius, maxFlankSafeRadius);
       }
 
+      function getTowerRange(f) {
+        return getCitadelRange(f) * 0.75;
+      }
+
       function getEffectiveRange(f) {
         if (!f) return 0;
         if (f.type === 'shield') return getShieldRange(f);
+        if (f.type === 'tower') return getTowerRange(f);
         if (f.type === 'citadel') return getCitadelRange(f);
         return 0;
       }
@@ -931,6 +961,7 @@
         mapSize: 'medium',
         shieldCount: null,
         vanguardCount: null,
+        towerCount: null,
         citadelMode: 'random'
       };
 
@@ -968,21 +999,20 @@
       };
 
       const BRUSHES = [
-        { id: 'player',   label: '玩家主堡', type: 'capital',  owner: 'player',  troops: 25 },
-        { id: 'ai1',      label: '電腦1',    type: 'capital',  owner: 'ai1',     troops: 25 },
-        { id: 'ai2',      label: '電腦2',    type: 'capital',  owner: 'ai2',     troops: 25 },
-        { id: 'ai3',      label: '電腦3',    type: 'capital',  owner: 'ai3',     troops: 25 },
+        { id: 'capital',  label: '🏰主堡',   type: 'capital',  owner: 'auto',    troops: 25 },
         { id: 'small',    label: '小中立',   type: 'small',    owner: 'neutral', troops: 10 },
         { id: 'medium',   label: '中中立',   type: 'medium',   owner: 'neutral', troops: 16 },
-        { id: 'shield',   label: '🛡️盾牌堡', type: 'shield',   owner: 'neutral', troops: 14 },
-        { id: 'vanguard', label: '➹先鋒營', type: 'vanguard', owner: 'neutral', troops: 14 },
+        { id: 'shield',   label: '🛡️盾牌',   type: 'shield',   owner: 'neutral', troops: 14 },
+        { id: 'vanguard', label: '➹先鋒',   type: 'vanguard', owner: 'neutral', troops: 14 },
+        { id: 'tower',    label: '🗼守塔',   type: 'tower',    owner: 'neutral', troops: 18 },
         { id: 'citadel',  label: '🏯關隘',   type: 'citadel',  owner: 'neutral', troops: 50 },
         { id: 'move',     label: '✋移動',   type: null,       owner: null,      troops: 0  }
       ];
 
       const editor = {
-        mapId: null, mapName: '自訂六角戰場', brush: 'small', symmetry: 'none',
-        nodes: [], selectedIdx: -1, dragging: false, dragOffsetX: 0, dragOffsetY: 0,
+        mapId: null, mapName: '自訂六角戰場', brush: 'move', symmetry: 'none',
+        nodes: [], selectedIdx: -1, inspectorOpen: false, inspPos: null,
+        dragging: false, dragOffsetX: 0, dragOffsetY: 0, dragMirrors: [],
         pointers: new Map(), pinchActive: false, pinchNodeIdx: -1,
         pinchStartDist: 0, pinchStartScale: 1.0, pinchFlash: 0
       };
@@ -1000,8 +1030,22 @@
       // ==========================================
       // 3. Home Screen Settings Rendering
       // ==========================================
+      function getFreeSlots() {
+        const mapCfg = getCurrentMapConfig();
+        return Math.max(0, mapCfg.total - (1 + clamp(config.aiCount, 1, 3)));
+      }
+
       function getMaxSpecialPerType() {
-        return getCurrentMapConfig().maxSp;
+        return getFreeSlots();
+      }
+
+      function getLockedSpecialSum() {
+        let sum = 0;
+        if (config.shieldCount !== null) sum += config.shieldCount;
+        if (config.vanguardCount !== null) sum += config.vanguardCount;
+        if (config.towerCount !== null) sum += config.towerCount;
+        if (config.citadelMode === '1') sum += 1;
+        return sum;
       }
 
       function renderHomeSettings() {
@@ -1051,29 +1095,76 @@
         }
 
         const maxSp = getMaxSpecialPerType();
-        if (config.shieldCount !== null) config.shieldCount = clamp(config.shieldCount, 0, maxSp);
-        if (config.vanguardCount !== null) config.vanguardCount = clamp(config.vanguardCount, 0, maxSp);
+        const freeSlots = getFreeSlots();
+        if (config.shieldCount !== null) config.shieldCount = clamp(config.shieldCount, 0, Math.min(maxSp, freeSlots));
+        if (config.vanguardCount !== null) config.vanguardCount = clamp(config.vanguardCount, 0, Math.min(maxSp, freeSlots));
+        if (config.towerCount !== null) config.towerCount = clamp(config.towerCount, 0, Math.min(maxSp, freeSlots));
+
+        // Clamp down if switching to a smaller map caused locked sum to exceed freeSlots
+        let lockedSum = getLockedSpecialSum();
+        while (lockedSum > freeSlots) {
+          if (config.towerCount !== null && config.towerCount > 0) { config.towerCount--; lockedSum--; }
+          else if (config.vanguardCount !== null && config.vanguardCount > 0) { config.vanguardCount--; lockedSum--; }
+          else if (config.shieldCount !== null && config.shieldCount > 0) { config.shieldCount--; lockedSum--; }
+          else if (config.citadelMode === '1') { config.citadelMode = '0'; lockedSum--; }
+          else break;
+        }
+
+        const hasRandom = (
+          config.shieldCount === null ||
+          config.vanguardCount === null ||
+          config.towerCount === null ||
+          config.citadelMode === 'random'
+        );
+        const budgetFull = lockedSum >= freeSlots;
+
+        const budgetEl = $('specialBudgetHint');
+        if (budgetEl) {
+          if (budgetFull) {
+            budgetEl.textContent = `已選擇 ${freeSlots}/${freeSlots} 空位`;
+          } else {
+            budgetEl.textContent = `已選擇 ${lockedSum}/${freeSlots} 空位，其餘隨機分配`;
+          }
+          budgetEl.style.color = budgetFull ? '#8c3b36' : '#6c5d4c';
+        }
+
+        const setDisabledState = (el, disabled) => {
+          if (!el) return;
+          el.disabled = Boolean(disabled);
+          el.style.opacity = disabled ? '0.38' : '1';
+          el.style.cursor = disabled ? 'not-allowed' : 'pointer';
+        };
 
         const sCap = $('shieldCapLabel');
         if (sCap) sCap.textContent = `(0–${maxSp})`;
         const vCap = $('vanCapLabel');
         if (vCap) vCap.textContent = `(0–${maxSp})`;
+        const tCap = $('towerCapLabel');
+        if (tCap) tCap.textContent = `(0–${maxSp})`;
 
-        const sRand = $('shieldRandBtn');
-        const sVal = $('shieldValLabel');
+        const sRand = $('shieldRandBtn'), sVal = $('shieldValLabel'), sPlus = $('shieldPlusBtn');
         if (sRand && sVal) {
           const isRand = config.shieldCount === null;
           sRand.className = 'pill-mini' + (isRand ? ' active' : '');
           sVal.textContent = isRand ? '隨機' : String(config.shieldCount);
         }
+        setDisabledState(sPlus, budgetFull || (config.shieldCount !== null && config.shieldCount >= maxSp));
 
-        const vRand = $('vanRandBtn');
-        const vVal = $('vanValLabel');
+        const vRand = $('vanRandBtn'), vVal = $('vanValLabel'), vPlus = $('vanPlusBtn');
         if (vRand && vVal) {
           const isRand = config.vanguardCount === null;
           vRand.className = 'pill-mini' + (isRand ? ' active' : '');
           vVal.textContent = isRand ? '隨機' : String(config.vanguardCount);
         }
+        setDisabledState(vPlus, budgetFull || (config.vanguardCount !== null && config.vanguardCount >= maxSp));
+
+        const tRand = $('towerRandBtn'), tVal = $('towerValLabel'), tPlus = $('towerPlusBtn');
+        if (tRand && tVal) {
+          const isRand = config.towerCount === null;
+          tRand.className = 'pill-mini' + (isRand ? ' active' : '');
+          tVal.textContent = isRand ? '隨機' : String(config.towerCount);
+        }
+        setDisabledState(tPlus, budgetFull || (config.towerCount !== null && config.towerCount >= maxSp));
 
         const cSeg = $('citadelSeg');
         if (cSeg) {
@@ -1082,6 +1173,8 @@
             const isActive = v === config.citadelMode;
             if (v === 'random') b.className = 'pill-mini' + (isActive ? ' active' : '');
             else b.className = 'pill-circle' + (isActive ? ' active' : '');
+            if (v === '1') setDisabledState(b, budgetFull && config.citadelMode !== '1');
+            else setDisabledState(b, false);
           });
         }
       }
@@ -1089,19 +1182,37 @@
       // ==========================================
       // 4. Custom Map Library & Encoding
       // ==========================================
-      const VALID_TYPES = new Set(['capital', 'small', 'medium', 'shield', 'vanguard', 'citadel']);
-      const VALID_OWNERS = new Set(['player', 'ai1', 'ai2', 'ai3', 'neutral']);
+      const VALID_TYPES = new Set(['capital', 'small', 'medium', 'shield', 'vanguard', 'tower', 'citadel']);
+      const VALID_OWNERS = new Set(['neutral', 'blue', 'red', 'green', 'yellow']);
+      const LEGACY_OWNER_MAP = { player: 'blue', ai1: 'red', ai2: 'green', ai3: 'yellow' };
+
+      function normalizeOwner(ow) {
+        if (VALID_OWNERS.has(ow)) return ow;
+        if (Object.prototype.hasOwnProperty.call(LEGACY_OWNER_MAP, ow)) return LEGACY_OWNER_MAP[ow];
+        return 'neutral';
+      }
+
+      function getMapFactions(mapObj) {
+        const present = new Set();
+        if (mapObj && Array.isArray(mapObj.nodes)) {
+          for (const n of mapObj.nodes) {
+            const ow = normalizeOwner(n.owner);
+            if (ow !== 'neutral') present.add(ow);
+          }
+        }
+        return FACTIONS.map(f => f.id).filter(id => present.has(id));
+      }
 
       function normalizeNode(n) {
         const type = VALID_TYPES.has(n && n.type) ? n.type : 'small';
-        const owner = VALID_OWNERS.has(n && n.owner) ? n.owner : 'neutral';
+        const owner = normalizeOwner(n && n.owner);
         return {
           nx: clamp(Number(n && n.nx) || 0.5, 0.05, 0.95),
           ny: clamp(Number(n && n.ny) || 0.5, 0.05, 0.95),
           type,
           owner,
           troops: clamp(Math.round(Number(n && n.troops) || 10), 1, 160),
-          rangeScale: (type === 'shield' || type === 'citadel') ? normScale(n && n.rangeScale) : 1.0
+          rangeScale: (type === 'shield' || type === 'tower' || type === 'citadel') ? normScale(n && n.rangeScale) : 1.0
         };
       }
 
@@ -1109,8 +1220,8 @@
         id: 'sample_hex_citadel',
         name: '六角雙橋關隘',
         nodes: [
-          { nx: 0.22, ny: 0.84, type: 'capital',  owner: 'player',  troops: 25, rangeScale: 1.0 },
-          { nx: 0.78, ny: 0.16, type: 'capital',  owner: 'ai1',     troops: 25, rangeScale: 1.0 },
+          { nx: 0.22, ny: 0.84, type: 'capital',  owner: 'blue',    troops: 25, rangeScale: 1.0 },
+          { nx: 0.78, ny: 0.16, type: 'capital',  owner: 'red',     troops: 25, rangeScale: 1.0 },
           { nx: 0.22, ny: 0.62, type: 'small',    owner: 'neutral', troops: 10, rangeScale: 1.0 },
           { nx: 0.78, ny: 0.38, type: 'small',    owner: 'neutral', troops: 10, rangeScale: 1.0 },
           { nx: 0.76, ny: 0.74, type: 'vanguard', owner: 'neutral', troops: 14, rangeScale: 1.0 },
@@ -1198,20 +1309,19 @@
           showToast('地圖至少需要 2 座堡壘');
           return;
         }
-        if (!mapObj.nodes.some(n => n.owner === 'player')) {
-          showToast('地圖必須包含至少 1 座玩家主堡');
+        const mapFactions = getMapFactions(mapObj);
+        if (mapFactions.length < 2) {
+          showToast('地圖至少需要 2 個不同陣營才能對戰');
           return;
         }
         pendingLaunch.mapObj = mapObj;
         pendingLaunch.fromEditor = Boolean(fromEditor);
         pendingLaunch.difficulty = config.difficulty;
-        pendingLaunch.playerFaction = config.playerFaction;
+        pendingLaunch.playerFaction = mapFactions.includes(config.playerFaction) ? config.playerFaction : mapFactions[0];
 
-        const aiSet = new Set(mapObj.nodes.filter(n => n.owner.startsWith('ai')).map(n => n.owner));
-        const pTotal = 1 + Math.max(1, aiSet.size);
         $('launchTitle').textContent = fromEditor ? '試玩出戰設定' : '選擇出戰難度';
         $('launchMapName').textContent = mapObj.name || '自訂六角戰場';
-        $('launchMapMeta').textContent = `${pTotal} 人 · 共 ${mapObj.nodes.length} 座堡壘`;
+        $('launchMapMeta').textContent = `${mapFactions.length} 人 · 共 ${mapObj.nodes.length} 座堡壘`;
         renderLaunchModalOptions();
         $('preBattleModal').style.display = 'flex';
       }
@@ -1228,18 +1338,25 @@
           dg.appendChild(btn);
         });
 
+        const mapFactions = getMapFactions(pendingLaunch.mapObj);
         const fg = $('launchFactionGrid');
         fg.innerHTML = '';
         FACTIONS.forEach(f => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-xs';
-          const active = pendingLaunch.playerFaction === f.id;
+          const present = mapFactions.includes(f.id);
+          const active = present && pendingLaunch.playerFaction === f.id;
+          btn.disabled = !present;
           btn.style.background = active ? f.color : '#f7f1e3';
           btn.style.borderColor = f.color;
           btn.style.color = active ? '#ffffff' : f.color;
+          btn.style.opacity = present ? '1' : '0.32';
+          btn.style.cursor = present ? 'pointer' : 'not-allowed';
           btn.textContent = f.name;
-          btn.onclick = () => { pendingLaunch.playerFaction = f.id; renderLaunchModalOptions(); };
+          if (present) {
+            btn.onclick = () => { pendingLaunch.playerFaction = f.id; renderLaunchModalOptions(); };
+          }
           fg.appendChild(btn);
         });
       }
@@ -1254,8 +1371,7 @@
           return;
         }
         maps.forEach(m => {
-          const aiSet = new Set(m.nodes.filter(n => n.owner.startsWith('ai')).map(n => n.owner));
-          const pTotal = 1 + Math.max(1, aiSet.size);
+          const pTotal = getMapFactions(m).length;
           const card = document.createElement('div');
           card.className = 'sub-box';
           card.innerHTML = `
@@ -1298,13 +1414,13 @@
           id, nx: clamp(nx, 0.05, 0.95), ny: clamp(ny, 0.05, 0.95),
           x: toPxX(nx), y: toPxY(ny), r: spec.r,
           type, owner, troops, rate: spec.rate, cap: spec.cap,
-          rangeScale: (type === 'shield' || type === 'citadel') ? normScale(rangeScale) : 1.0,
+          rangeScale: (type === 'shield' || type === 'tower' || type === 'citadel') ? normScale(rangeScale) : 1.0,
           prodProgress: 0, sentryProgress: 0, prodPulse: 0, shotFlash: 0, cooldown: 0, supplyTargetId: null
         };
       }
 
       function rollRandomRangeScale(type) {
-        if (type !== 'shield' && type !== 'citadel') return 1.0;
+        if (type !== 'shield' && type !== 'tower' && type !== 'citadel') return 1.0;
         return RANDOM_RANGE_VARIANTS[Math.floor(Math.random() * RANDOM_RANGE_VARIANTS.length)];
       }
 
@@ -1335,30 +1451,55 @@
         const totalForts = mapCfg.total;
         let rem = Math.max(0, totalForts - totalPlayers);
 
+        // 1. 先分配所有玩家明確鎖定的固定數量（單項不設上限，最高可達全部剩餘空位）
         let wantCitadel = 0;
-        if (rem >= 1) {
-          if (config.citadelMode === '1') wantCitadel = 1;
-          else if (config.citadelMode === '0') wantCitadel = 0;
-          else wantCitadel = Math.random() < 0.65 ? 1 : 0;
+        if (config.citadelMode === '1' && rem >= 1) {
+          wantCitadel = 1;
+          rem -= 1;
         }
-        rem -= wantCitadel;
 
-        const maxSp = mapCfg.maxSp;
-        let wantShield = config.shieldCount === null
-          ? Math.floor(Math.random() * (Math.min(maxSp, rem) + 1))
-          : clamp(config.shieldCount, 0, Math.min(maxSp, rem));
-        rem -= wantShield;
+        let wantShield = 0;
+        if (config.shieldCount !== null) {
+          wantShield = clamp(config.shieldCount, 0, rem);
+          rem -= wantShield;
+        }
 
-        let wantVanguard = config.vanguardCount === null
-          ? Math.floor(Math.random() * (Math.min(maxSp, rem) + 1))
-          : clamp(config.vanguardCount, 0, Math.min(maxSp, rem));
-        rem -= wantVanguard;
+        let wantVanguard = 0;
+        if (config.vanguardCount !== null) {
+          wantVanguard = clamp(config.vanguardCount, 0, rem);
+          rem -= wantVanguard;
+        }
 
-        return { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantNormal: rem };
+        let wantTower = 0;
+        if (config.towerCount !== null) {
+          wantTower = clamp(config.towerCount, 0, rem);
+          rem -= wantTower;
+        }
+
+        // 2. 再將剩餘空位隨機分配給設為「隨機」的特殊堡壘
+        const randCap = mapCfg.maxSp;
+        if (config.citadelMode === 'random' && rem >= 1) {
+          wantCitadel = Math.random() < 0.65 ? 1 : 0;
+          rem -= wantCitadel;
+        }
+        if (config.shieldCount === null && rem > 0) {
+          wantShield = Math.floor(Math.random() * (Math.min(randCap, rem) + 1));
+          rem -= wantShield;
+        }
+        if (config.vanguardCount === null && rem > 0) {
+          wantVanguard = Math.floor(Math.random() * (Math.min(randCap, rem) + 1));
+          rem -= wantVanguard;
+        }
+        if (config.towerCount === null && rem > 0) {
+          wantTower = Math.floor(Math.random() * (Math.min(randCap, rem) + 1));
+          rem -= wantTower;
+        }
+
+        return { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantTower, wantNormal: rem };
       }
 
       function buildSingleFairMapCandidate(slotCounts) {
-        const { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantNormal } = slotCounts;
+        const { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantTower, wantNormal } = slotCounts;
         const W = playRect.w, H = playRect.h;
 
         const padX = clamp(30 * baseUnit / W, 0.065, 0.11);
@@ -1373,6 +1514,7 @@
           if (t === 'medium') return 15 + Math.floor(Math.random() * 4);
           if (t === 'shield') return 14;
           if (t === 'vanguard') return 14;
+          if (t === 'tower') return 18;
           return 10;
         };
 
@@ -1412,6 +1554,7 @@
         const pool = [];
         for (let i = 0; i < wantShield; i++) pool.push('shield');
         for (let i = 0; i < wantVanguard; i++) pool.push('vanguard');
+        for (let i = 0; i < wantTower; i++) pool.push('tower');
         for (let i = 0; i < wantNormal; i++) pool.push(i % 3 === 0 ? 'medium' : 'small');
 
         const starterDirSign = Math.random() < 0.5 ? 1 : -1;
@@ -1493,6 +1636,8 @@
         for (const singleType of shuffle(leftoverSingles)) {
           const sTroops = rollTroops(singleType);
           const sScale = rollRandomRangeScale(singleType);
+          const allowLightOverlap = singleType === 'tower' && Math.random() < 0.35;
+          const myRange = singleType === 'tower' ? getEffectiveRange({ type: 'tower', rangeScale: sScale }) : 0;
           let bestPt = null, bestVal = -Infinity;
 
           for (let attempt = 0; attempt < 30; attempt++) {
@@ -1514,11 +1659,31 @@
             if (citadelR > 0 && dCit < citadelR + 22 * baseUnit) continue;
 
             let minD = Infinity;
-            for (const n of nodes) minD = Math.min(minD, Math.hypot(px - n.x, py - n.y));
+            let overlapPenalty = 0;
+            let hardRejected = false;
+            for (const n of nodes) {
+              const d = Math.hypot(px - n.x, py - n.y);
+              minD = Math.min(minD, d);
+              if (singleType === 'tower' && (n.type === 'shield' || n.type === 'tower' || n.type === 'citadel')) {
+                const otherR = getEffectiveRange(n);
+                const overlap = (myRange + otherR) - d;
+                if (overlap > 0) {
+                  const smallerR = Math.min(myRange, otherR);
+                  if (overlap > smallerR * 0.35) {
+                    hardRejected = true;
+                    break;
+                  }
+                  if (!allowLightOverlap) {
+                    overlapPenalty += 180 + overlap * 2.5;
+                  }
+                }
+              }
+            }
+            if (hardRejected) continue;
 
             const homeDists = homeNodes.map(h => Math.hypot(px - h.x, py - h.y));
             const spread = Math.max(...homeDists) - Math.min(...homeDists);
-            const score = minD * 1.4 - spread * 0.85;
+            const score = minD * 1.4 - spread * 0.85 - overlapPenalty;
             if (score > bestVal) {
               bestVal = score;
               bestPt = { x: px, y: py };
@@ -1626,8 +1791,6 @@
       // 6. Match Start, Immutable Snapshot & Restart
       // ==========================================
       function captureInitialSnapshot() {
-        const facRole = {};
-        game.factions.forEach((f, idx) => { facRole[f.id] = idx === 0 ? 'player' : ('ai' + idx); });
         game.initialMapSnapshot = {
           aiCount: config.aiCount,
           difficulty: config.difficulty,
@@ -1637,7 +1800,7 @@
             nx: clamp(f.nx, 0.05, 0.95),
             ny: clamp(f.ny, 0.05, 0.95),
             type: f.type,
-            owner: f.owner === 'neutral' ? 'neutral' : (facRole[f.owner] || 'neutral'),
+            owner: normalizeOwner(f.owner),
             troops: Math.round(f.troops),
             rangeScale: normScale(f.rangeScale)
           })),
@@ -1664,6 +1827,7 @@
         game.arrows = [];
         game.effects = [];
         game.selectedIds.clear();
+        game.dispatchRatio = 0.5;
         game.supplyMode = false;
         game.history = [];
         game.historyTimer = 0;
@@ -1679,6 +1843,7 @@
         $('editorBottomBar').style.display = 'none';
         $('editorInspector').style.display = 'none';
         setBattleHUDVisible(true);
+        updateBottomUI();
         resizeCanvas();
       }
 
@@ -1696,17 +1861,32 @@
 
       function startCustomBattle(mapObj, fromEditor) {
         game.launchedFromEditor = Boolean(fromEditor);
-        const owners = new Set(mapObj.nodes.map(n => n.owner));
-        const aiKeys = ['ai1', 'ai2', 'ai3'].filter(k => owners.has(k));
-        config.aiCount = clamp(Math.max(1, aiKeys.length), 1, 3);
+        const mapFactions = getMapFactions(mapObj);
+        if (mapFactions.length < 2) {
+          showToast('地圖至少需要 2 個不同陣營才能對戰');
+          return;
+        }
+        const chosenPlayer = mapFactions.includes(config.playerFaction) ? config.playerFaction : mapFactions[0];
+        config.playerFaction = chosenPlayer;
+        config.aiCount = clamp(Math.max(1, mapFactions.length - 1), 1, 3);
 
         resetBattleState();
-        game.factions = buildFactions(config.aiCount);
-        const ownerToFaction = { player: game.factions[0].id };
-        aiKeys.forEach((k, idx) => { ownerToFaction[k] = game.factions[idx + 1].id; });
+        const orderedIds = [chosenPlayer, ...mapFactions.filter(id => id !== chosenPlayer)];
+        game.factions = orderedIds.map((id, idx) => {
+          const meta = getFactionMeta(id);
+          return {
+            id: meta.id,
+            name: meta.name,
+            short: meta.short,
+            color: meta.color,
+            isPlayer: idx === 0,
+            eliminated: false,
+            aiTimer: idx === 0 ? 0 : (1.5 + Math.random() * 1.4)
+          };
+        });
 
         game.fortresses = mapObj.nodes.map((n, idx) => {
-          const resolvedOwner = n.owner === 'neutral' ? 'neutral' : (ownerToFaction[n.owner] || 'neutral');
+          const resolvedOwner = normalizeOwner(n.owner);
           return createFort(idx, n.nx, n.ny, n.type, resolvedOwner, n.troops, n.rangeScale);
         });
         refreshCitadelLocks();
@@ -1737,17 +1917,18 @@
       // ==========================================
       // 7. Central Pass Sentry Lock & Core Simulation
       // ==========================================
-      function getCitadelLockedTargets(citadel) {
-        const range = getEffectiveRange(citadel);
+      function getSentryLockedTargets(fort) {
+        const range = getEffectiveRange(fort);
+        const maxTargets = fort.type === 'citadel' ? 2 : 1;
         const candidates = [];
         for (const tr of game.troops) {
           if (tr.count <= 0) continue;
-          if (citadel.owner !== 'neutral' && tr.owner === citadel.owner) continue;
-          const d = Math.hypot(tr.x - citadel.x, tr.y - citadel.y);
+          if (fort.owner !== 'neutral' && tr.owner === fort.owner) continue;
+          const d = Math.hypot(tr.x - fort.x, tr.y - fort.y);
           if (d <= range) candidates.push({ tr, d });
         }
         candidates.sort((a, b) => (Math.abs(a.d - b.d) > 0.001 ? a.d - b.d : a.tr.uid - b.tr.uid));
-        return candidates.slice(0, 2).map(item => item.tr);
+        return candidates.slice(0, maxTargets).map(item => item.tr);
       }
 
       function refreshCitadelLocks() {
@@ -1755,26 +1936,27 @@
           tr.lockedByCitadel = false;
         }
         for (const f of game.fortresses) {
-          if (f.type !== 'citadel') continue;
-          const targets = getCitadelLockedTargets(f);
+          if (f.type !== 'citadel' && f.type !== 'tower') continue;
+          const targets = getSentryLockedTargets(f);
           for (const tr of targets) {
             tr.lockedByCitadel = true;
           }
         }
       }
 
-      function fireCitadelSentry(citadel) {
-        const targets = getCitadelLockedTargets(citadel);
+      function fireSentryFort(fort) {
+        const targets = getSentryLockedTargets(fort);
         if (!targets.length) return;
-        citadel.shotFlash = 1.0;
-        const arrowColor = citadel.owner === 'neutral' ? '#8F2D1E' : getFactionMeta(citadel.owner).color;
+        fort.shotFlash = 1.0;
+        const dmgVal = fort.type === 'citadel' ? 5 : 3;
+        const arrowColor = fort.owner === 'neutral' ? '#8F2D1E' : getFactionMeta(fort.owner).color;
         for (const tr of targets) {
-          const dmg = Math.min(tr.count, 5);
+          const dmg = Math.min(tr.count, dmgVal);
           tr.count = Math.max(0, tr.count - dmg);
           game.arrows.push({
-            nx1: citadel.nx, ny1: citadel.ny,
+            nx1: fort.nx, ny1: fort.ny,
             nx2: tr.nx, ny2: tr.ny,
-            x1: citadel.x, y1: citadel.y,
+            x1: fort.x, y1: fort.y,
             x2: tr.x, y2: tr.y,
             color: arrowColor,
             t: 0,
@@ -1796,6 +1978,17 @@
         let hits = 0;
         for (const ft of game.fortresses) {
           if (ft.type !== 'citadel') continue;
+          if (ft.owner !== 'neutral' && ft.owner === factionId) continue;
+          if (ft.id === dst.id) continue;
+          if (segmentIntersectsCircle(src.x, src.y, dst.x, dst.y, ft.x, ft.y, getEffectiveRange(ft))) hits++;
+        }
+        return hits;
+      }
+
+      function countTowerZoneCrossings(src, dst, factionId) {
+        let hits = 0;
+        for (const ft of game.fortresses) {
+          if (ft.type !== 'tower') continue;
           if (ft.owner !== 'neutral' && ft.owner === factionId) continue;
           if (ft.id === dst.id) continue;
           if (segmentIntersectsCircle(src.x, src.y, dst.x, dst.y, ft.x, ft.y, getEffectiveRange(ft))) hits++;
@@ -1828,9 +2021,13 @@
           return false;
         }
         const avail = Math.floor(src.troops);
-        if (avail < 2) return false;
-        const send = Math.max(1, Math.floor(avail * ratio));
-        if (send <= 0 || src.troops - send < 1) return false;
+        if (ratio >= 1.0) {
+          if (avail < 1) return false;
+        } else {
+          if (avail < 2) return false;
+        }
+        const send = ratio >= 1.0 ? avail : Math.max(1, Math.floor(avail * ratio));
+        if (send <= 0 || (ratio < 1.0 && src.troops - send < 1)) return false;
 
         src.troops -= send;
         src.cooldown = FORT_COOLDOWN;
@@ -1980,6 +2177,7 @@
             }
 
             const zoneCrossings = countCitadelZoneCrossings(src, dst, faction.id);
+            const towerCrossings = countTowerZoneCrossings(src, dst, faction.id);
             const shieldCrossings = countShieldZoneCrossings(src, dst, faction.id);
             if (diffKey === 'hard' && zoneCrossings > 0) continue;
 
@@ -2016,6 +2214,9 @@
             }
 
             if (diffKey === 'normal' && zoneCrossings > 0) score -= 48 * zoneCrossings;
+            if (towerCrossings > 0) {
+              score -= (diffKey === 'easy' ? 8 : (diffKey === 'normal' ? 14 : 22)) * towerCrossings;
+            }
             if (diffKey === 'hard' && shieldCrossings > 0) score -= 26 * shieldCrossings;
 
             if (isNeutral) {
@@ -2123,12 +2324,12 @@
         if (pTroops <= 0) { endGame(false, '己方已全軍覆沒'); return; }
         if (aliveEnemies === 0) { endGame(true, '已徹底肅清所有敵對勢力'); return; }
 
-        if (!game.ovDismissed && game.elapsed >= 20 && totTroops > 0) {
+        if (!game.ovDismissed && game.elapsed >= 30 && totTroops > 0) {
           const tPct = pTroops / totTroops;
           const fPct = pForts / totForts;
-          if (tPct >= 0.85 && fPct >= 0.75) {
+          if (tPct >= 0.75 && fPct >= 0.70) {
             game.ovTimer += dt;
-            if (game.ovTimer >= 2.5) {
+            if (game.ovTimer >= 2.0) {
               game.paused = true;
               $('ovTroopPct').textContent = Math.round(tPct * 100) + '%';
               $('ovFortPct').textContent = Math.round(fPct * 100) + '%';
@@ -2226,11 +2427,11 @@
             }
           }
 
-          if (f.type === 'citadel') {
+          if (f.type === 'citadel' || f.type === 'tower') {
             f.sentryProgress += dt / CITADEL_SENTRY_INTERVAL;
             if (f.sentryProgress >= 1.0) {
               f.sentryProgress -= 1.0;
-              fireCitadelSentry(f);
+              fireSentryFort(f);
             }
           }
 
@@ -2416,6 +2617,12 @@
           ctx.beginPath();
           ctx.moveTo(0, -6.5 * u); ctx.lineTo(6.5 * u, 4 * u); ctx.lineTo(0, 1.5 * u); ctx.lineTo(-6.5 * u, 4 * u);
           ctx.closePath(); ctx.fill();
+        } else if (f.type === 'tower') {
+          ctx.scale(0.8, 0.8);
+          ctx.fillRect(-3 * u, -4 * u, 6 * u, 9 * u);
+          ctx.fillRect(-4.5 * u, -6.5 * u, 9 * u, 3 * u);
+          ctx.fillRect(-4.5 * u, -8.5 * u, 2.2 * u, 2 * u);
+          ctx.fillRect(2.3 * u, -8.5 * u, 2.2 * u, 2 * u);
         } else if (f.type === 'citadel') {
           ctx.fillRect(-7 * u, -2 * u, 14 * u, 5 * u);
           ctx.fillRect(-7 * u, -5 * u, 3.5 * u, 3 * u);
@@ -2430,7 +2637,7 @@
         const u = baseUnit;
         ctx.save();
 
-        if (!isEditorMode && (f.owner !== 'neutral' || f.type === 'citadel')) {
+        if (!isEditorMode && (f.owner !== 'neutral' || f.type === 'citadel' || f.type === 'tower')) {
           const ringProg = f.owner !== 'neutral' ? f.prodProgress : f.sentryProgress;
           ctx.beginPath();
           ctx.arc(f.x, f.y, f.r + 4.5 * u, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(ringProg, 0, 1));
@@ -2494,7 +2701,7 @@
         ctx.font = `900 ${Math.round(14 * u)}px -apple-system, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(Math.round(f.troops)), f.x, f.y + (f.type === 'shield' || f.type === 'vanguard' || f.type === 'citadel' ? 4 * u : 1));
+        ctx.fillText(String(Math.round(f.troops)), f.x, f.y + (f.type === 'shield' || f.type === 'vanguard' || f.type === 'tower' || f.type === 'citadel' ? 4 * u : 1));
 
         ctx.fillStyle = '#2c241d';
         ctx.font = `800 ${Math.round(9.5 * u)}px -apple-system, sans-serif`;
@@ -2503,7 +2710,7 @@
         ctx.restore();
       }
 
-      // Draw Shield Fort Faction-Colored Solid Aura & Central Pass Tactical Ink-Dashed Ring
+      // Draw Shield Fort Faction-Colored Solid Aura, Watchtower Light Dashed Ring & Central Pass Tactical Ink-Dashed Ring
       function drawRanges(list, highlightIdx) {
         const u = baseUnit;
         for (let i = 0; i < list.length; i++) {
@@ -2519,6 +2726,21 @@
             ctx.fill();
             ctx.strokeStyle = i === highlightIdx ? '#b87d14' : (isNeutral ? 'rgba(44, 34, 24, 0.38)' : `rgba(${meta.rgb}, 0.48)`);
             ctx.lineWidth = i === highlightIdx ? 2.5 * u : 1.35 * u;
+            ctx.stroke();
+            ctx.restore();
+          } else if (f.type === 'tower') {
+            const R = getEffectiveRange(f);
+            const meta = getFactionMeta(f.owner);
+            const flash = f.shotFlash > 0;
+            const ringAlpha = flash ? 0.85 : (f.owner === 'neutral' ? 0.42 : 0.55);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, R, 0, Math.PI * 2);
+            ctx.setLineDash([6 * u, 6 * u]);
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = i === highlightIdx ? '#b87d14' : `rgba(${meta.rgb}, ${ringAlpha})`;
+            ctx.lineWidth = i === highlightIdx ? 2.2 * u : (flash ? 2.2 * u : 1.45 * u);
             ctx.stroke();
             ctx.restore();
           } else if (f.type === 'citadel') {
@@ -2689,9 +2911,39 @@
         ctx.restore();
 
         if (game.mode === 'editor') {
+          if (editor.symmetry !== 'none') {
+            ctx.save();
+            ctx.setLineDash([7, 6]);
+            ctx.strokeStyle = 'rgba(140, 59, 54, 0.55)';
+            ctx.lineWidth = 1.6;
+            const midX = toPxX(0.5), midY = toPxY(0.5);
+            if (editor.symmetry === 'v' || editor.symmetry === 'quad') {
+              ctx.beginPath(); ctx.moveTo(p.x, midY); ctx.lineTo(p.x + p.w, midY); ctx.stroke();
+            }
+            if (editor.symmetry === 'h' || editor.symmetry === 'quad') {
+              ctx.beginPath(); ctx.moveTo(midX, p.y); ctx.lineTo(midX, p.y + p.h); ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            const labelTxt = '對稱軸';
+            ctx.font = `800 ${Math.round(10 * baseUnit)}px -apple-system, sans-serif`;
+            const lw = ctx.measureText(labelTxt).width + 12;
+            const lh = 17;
+            const lx = (editor.symmetry === 'v') ? (p.x + p.w - lw - 6) : (midX - lw * 0.5);
+            const ly = (editor.symmetry === 'h') ? (p.y + 6) : (midY - lh * 0.5);
+            ctx.fillStyle = 'rgba(247, 241, 227, 0.92)';
+            ctx.strokeStyle = 'rgba(140, 59, 54, 0.65)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(lx, ly, lw, lh, 6); else ctx.rect(lx, ly, lw, lh);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#8c3b36';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(labelTxt, lx + lw * 0.5, ly + lh * 0.5 + 0.5);
+            ctx.restore();
+          }
+
           const fakeForts = editor.nodes.map((n, i) => {
-            const ownerId = n.owner === 'neutral' ? 'neutral' :
-              (n.owner === 'player' ? config.playerFaction : FACTIONS.filter(f => f.id !== config.playerFaction)[Number(n.owner.slice(2)) - 1]?.id || 'red');
+            const ownerId = getEditorOwnerFactionId(n.owner);
             return createFort(i, n.nx, n.ny, n.type, ownerId, n.troops, n.rangeScale);
           });
           drawRanges(fakeForts, editor.selectedIdx);
@@ -2757,6 +3009,51 @@
         for (const tr of game.troops) drawTroop(tr);
         for (const f of game.fortresses) drawFortress(f, game.selectedIds.has(f.id), false);
         for (const ar of game.arrows) drawSentryArrow(ar);
+
+        // Opening 3.5s breathing halo on player capital + 2.5s lightweight parchment banner
+        if (game.mode === 'playing' && !game.ended && game.elapsed < 3.5 && game.factions[0]) {
+          const pFac = game.factions[0];
+          const pCap = game.fortresses.find(f => f.owner === pFac.id && f.type === 'capital') || game.fortresses.find(f => f.owner === pFac.id);
+          if (pCap) {
+            const fade = clamp((3.5 - game.elapsed) / 0.8, 0, 1);
+            const pulse = 0.5 + 0.5 * Math.sin(game.elapsed * 6.5);
+            const hr = pCap.r + (9 + pulse * 8) * baseUnit;
+            ctx.save();
+            ctx.globalAlpha = fade * (0.6 + 0.35 * pulse);
+            ctx.beginPath();
+            ctx.arc(pCap.x, pCap.y, hr, 0, Math.PI * 2);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 5.5 * baseUnit;
+            ctx.stroke();
+            ctx.strokeStyle = pFac.color;
+            ctx.lineWidth = 3 * baseUnit;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          if (game.elapsed < 2.5) {
+            const bFade = game.elapsed > 1.9 ? clamp((2.5 - game.elapsed) / 0.6, 0, 1) : 1;
+            const txt = `⚔️ 玩家陣營：${pFac.name}`;
+            ctx.save();
+            ctx.globalAlpha = bFade;
+            ctx.font = `900 ${Math.round(13 * baseUnit)}px -apple-system, "Noto Sans TC", sans-serif`;
+            const tw = ctx.measureText(txt).width;
+            const bw = tw + 26 * baseUnit, bh = 30 * baseUnit;
+            const bx = (wrapW - bw) * 0.5, by = playRect.y + 12 * baseUnit;
+            ctx.fillStyle = 'rgba(247, 241, 227, 0.96)';
+            ctx.strokeStyle = pFac.color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(bx, by, bw, bh, 999); else ctx.rect(bx, by, bw, bh);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#2c241d';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, wrapW * 0.5, by + bh * 0.5 + 0.5);
+            ctx.restore();
+          }
+        }
 
         for (const ef of game.effects) {
           const pr = clamp(ef.t / ef.dur, 0, 1);
@@ -2874,10 +3171,6 @@
             if (isDoubleTap) {
               if (otherSelected) {
                 dispatchFromSelected(target);
-              } else {
-                game.selectedIds.clear();
-                game.fortresses.forEach(f => { if (f.owner === pId) game.selectedIds.add(f.id); });
-                updateBottomUI();
               }
               ptr.lastTapId = null;
               ptr.lastTapTime = 0;
@@ -2900,11 +3193,51 @@
       }
 
       // ==========================================
-      // 11. Custom Map Editor (Tap-to-Cycle + Pinch-to-Zoom + 68% Width Cap)
+      // 11. Custom Map Editor (Symmetry, Single-Placement, Floating Inspector)
       // ==========================================
-      const OWNER_CYCLE = ['neutral', 'player', 'ai1', 'ai2', 'ai3'];
-      const TYPE_CYCLE = ['small', 'medium', 'shield', 'vanguard', 'citadel', 'capital'];
-      const OWNER_NAMES = { neutral: '中立', player: '玩家', ai1: '電腦1', ai2: '電腦2', ai3: '電腦3' };
+      const OWNER_CYCLE = ['neutral', 'blue', 'red', 'green', 'yellow'];
+      const TYPE_CYCLE = ['small', 'medium', 'shield', 'vanguard', 'tower', 'citadel', 'capital'];
+      const OWNER_NAMES = { neutral: '中立', blue: '海軍藍', red: '丹砂紅', green: '森嶺綠', yellow: '沙丘黃' };
+
+      function getEditorOwnerFactionId(ownerKey) {
+        return normalizeOwner(ownerKey);
+      }
+
+      function getNextAvailableCapitalOwner(existingNodes) {
+        const order = ['blue', 'red', 'green', 'yellow'];
+        const used = new Set(existingNodes.filter(n => n.owner !== 'neutral').map(n => normalizeOwner(n.owner)));
+        for (const k of order) {
+          if (!used.has(k)) return k;
+        }
+        return 'blue';
+      }
+
+      function getNextAvailableCapitalOwner(existingNodes) {
+        const order = ['player', 'ai1', 'ai2', 'ai3'];
+        const used = new Set(existingNodes.filter(n => n.owner !== 'neutral').map(n => n.owner));
+        for (const k of order) {
+          if (!used.has(k)) return k;
+        }
+        return 'ai1';
+      }
+
+      function positionEditorInspector() {
+        const insp = $('editorInspector');
+        if (!insp || insp.style.display === 'none') return;
+        const iw = insp.offsetWidth || Math.min(330, wrapW - 16);
+        const ih = insp.offsetHeight || 135;
+        let x, y;
+        if (editor.inspPos) {
+          x = clamp(editor.inspPos.x, 4, Math.max(4, wrapW - iw - 4));
+          y = clamp(editor.inspPos.y, 4, Math.max(4, wrapH - ih - 4));
+        } else {
+          const n = editor.nodes[editor.selectedIdx];
+          x = Math.max(4, Math.round((wrapW - iw) * 0.5));
+          y = (n && n.ny > 0.5) ? 8 : Math.max(8, wrapH - ih - 8);
+        }
+        insp.style.left = x + 'px';
+        insp.style.top = y + 'px';
+      }
 
       function openEditor(mapObj) {
         game.mode = 'editor';
@@ -2925,37 +3258,82 @@
           editor.mapName = '自訂六角戰場';
           editor.nodes = [];
         }
+        editor.brush = 'move';
         editor.selectedIdx = -1;
+        editor.inspectorOpen = false;
+        editor.inspPos = null;
         editor.pointers.clear();
         editor.pinchActive = false;
         updateEditorUI();
       }
 
       function updateEditorUI() {
-        const symMap = { none: '無對稱', v: '上下對稱', quad: '四向對稱' };
-        $('edSymBtn').textContent = symMap[editor.symmetry];
+        const symMap = { none: '無對稱', v: '上下對稱', h: '左右對稱', quad: '四向對稱' };
+        const symBtn = $('edSymBtn');
+        if (symBtn) {
+          symBtn.textContent = symMap[editor.symmetry] || '無對稱';
+          symBtn.className = 'btn btn-sm' + (editor.symmetry !== 'none' ? ' btn-active' : '');
+        }
+
+        const hintEl = $('edHintText');
+        if (hintEl) {
+          if (editor.brush === 'move') {
+            hintEl.textContent = '點選堡壘開啟設定視窗・拖曳移動位置・點下方類型再建堡';
+          } else {
+            const bObj = BRUSHES.find(k => k.id === editor.brush);
+            const bName = bObj ? bObj.label : '堡壘';
+            hintEl.textContent = `點擊地圖擺放「${bName}」（擺放後自動切回選取模式）`;
+          }
+        }
 
         const pal = $('edPalette');
-        pal.innerHTML = '';
-        BRUSHES.forEach(b => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'btn btn-xs' + (editor.brush === b.id ? ' btn-active' : '');
-          btn.textContent = b.label;
-          btn.onclick = () => { editor.brush = b.id; updateEditorUI(); };
-          pal.appendChild(btn);
-        });
+        if (pal) {
+          pal.innerHTML = '';
+          BRUSHES.forEach(b => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn btn-xs' + (editor.brush === b.id ? ' btn-active' : '');
+            btn.textContent = b.label;
+            btn.onclick = () => {
+              editor.brush = (editor.brush === b.id && b.id !== 'move') ? 'move' : b.id;
+              updateEditorUI();
+            };
+            pal.appendChild(btn);
+          });
+        }
 
         const insp = $('editorInspector');
-        if (editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx]) {
+        if (editor.inspectorOpen && editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx]) {
           const n = editor.nodes[editor.selectedIdx];
           insp.style.display = 'block';
-          $('edInspTitle').textContent = getFortSpec(n.type).name + ' (再點切換類型)';
-          $('edOwnerBtn').textContent = '歸屬：' + (OWNER_NAMES[n.owner] || '中立');
+          $('edInspTitle').textContent = `⋮⋮ ${getFortSpec(n.type).name}（可拖動空白處）`;
           $('edTroopVal').textContent = String(Math.round(n.troops));
 
+          const owRow = $('edOwnerRow');
+          if (owRow) {
+            owRow.innerHTML = '';
+            OWNER_CYCLE.forEach(owKey => {
+              const fMeta = getFactionMeta(getEditorOwnerFactionId(owKey));
+              const active = n.owner === owKey;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn btn-xs';
+              btn.style.padding = '5px 2px';
+              btn.style.fontSize = '11px';
+              btn.style.background = active ? fMeta.color : '#f7f1e3';
+              btn.style.borderColor = fMeta.color;
+              btn.style.color = active ? '#ffffff' : fMeta.color;
+              btn.textContent = OWNER_NAMES[owKey];
+              btn.onclick = () => {
+                n.owner = owKey;
+                updateEditorUI();
+              };
+              owRow.appendChild(btn);
+            });
+          }
+
           const rRow = $('edRangeRow');
-          if (n.type === 'shield' || n.type === 'citadel') {
+          if (n.type === 'shield' || n.type === 'tower' || n.type === 'citadel') {
             rRow.style.display = 'block';
             const rawPct = Math.round(normScale(n.rangeScale) * 100);
             if (n.type === 'citadel') {
@@ -2972,6 +3350,7 @@
           } else {
             rRow.style.display = 'none';
           }
+          positionEditorInspector();
         } else {
           insp.style.display = 'none';
         }
@@ -2986,24 +3365,57 @@
       }
 
       function addEditorNode(nx, ny, brush) {
-        const pts = [[nx, ny]];
-        if (editor.symmetry === 'v') pts.push([nx, 1 - ny]);
-        if (editor.symmetry === 'quad') pts.push([1 - nx, ny], [nx, 1 - ny], [1 - nx, 1 - ny]);
-        let added = false;
-        pts.forEach(([px, py], idx) => {
-          const cx = clamp(px, 0.06, 0.94), cy = clamp(py, 0.06, 0.94);
-          const tooClose = editor.nodes.some(n => Math.hypot((n.nx - cx) * playRect.w, (n.ny - cy) * playRect.h) < 38 * baseUnit);
-          if (!tooClose) {
-            const ow = (idx > 0 && brush.owner === 'player') ? 'ai1' : brush.owner;
-            editor.nodes.push({ nx: cx, ny: cy, type: brush.type, owner: ow, troops: brush.troops, rangeScale: 1.0 });
-            editor.selectedIdx = editor.nodes.length - 1;
-            added = true;
+        const rawPts = [[clamp(nx, 0.06, 0.94), clamp(ny, 0.06, 0.94)]];
+        if (editor.symmetry === 'v') {
+          rawPts.push([rawPts[0][0], clamp(1 - rawPts[0][1], 0.06, 0.94)]);
+        } else if (editor.symmetry === 'h') {
+          rawPts.push([clamp(1 - rawPts[0][0], 0.06, 0.94), rawPts[0][1]]);
+        } else if (editor.symmetry === 'quad') {
+          rawPts.push(
+            [clamp(1 - rawPts[0][0], 0.06, 0.94), rawPts[0][1]],
+            [rawPts[0][0], clamp(1 - rawPts[0][1], 0.06, 0.94)],
+            [clamp(1 - rawPts[0][0], 0.06, 0.94), clamp(1 - rawPts[0][1], 0.06, 0.94)]
+          );
+        }
+
+        // Deduplicate mirrored points that fall close to the symmetry axis
+        const dedupPts = [];
+        const mergeDist = 26 * baseUnit;
+        for (const [px, py] of rawPts) {
+          const existing = dedupPts.find(q => Math.hypot((q.x - px) * playRect.w, (q.y - py) * playRect.h) < mergeDist);
+          if (existing) {
+            existing.x = (existing.x * existing.c + px) / (existing.c + 1);
+            existing.y = (existing.y * existing.c + py) / (existing.c + 1);
+            existing.c += 1;
+          } else {
+            dedupPts.push({ x: px, y: py, c: 1 });
           }
-        });
-        if (!added) showToast('距離其他堡壘過近，無法擺放');
+        }
+
+        let addedCount = 0;
+        let firstAddedIdx = -1;
+        for (const pt of dedupPts) {
+          const cx = clamp(pt.x, 0.06, 0.94), cy = clamp(pt.y, 0.06, 0.94);
+          const tooClose = editor.nodes.some(n => Math.hypot((n.nx - cx) * playRect.w, (n.ny - cy) * playRect.h) < 34 * baseUnit);
+          if (!tooClose) {
+            const ow = brush.owner === 'auto' ? getNextAvailableCapitalOwner(editor.nodes) : brush.owner;
+            editor.nodes.push({ nx: cx, ny: cy, type: brush.type, owner: ow, troops: brush.troops, rangeScale: 1.0 });
+            if (firstAddedIdx < 0) firstAddedIdx = editor.nodes.length - 1;
+            addedCount++;
+          }
+        }
+
+        if (addedCount > 0) {
+          editor.selectedIdx = firstAddedIdx;
+          editor.inspectorOpen = true;
+          editor.brush = 'move';
+          if (addedCount > 1) showToast(`已對稱建立 ${addedCount} 座堡壘`);
+        } else {
+          showToast('距離其他堡壘過近，無法擺放');
+        }
       }
 
-      let edDownPos = null, edMoved = false, edWasSelected = false;
+      let edDownPos = null, edMoved = false;
 
       function onEditorPointerDown(e) {
         const rect = canvas.getBoundingClientRect();
@@ -3014,15 +3426,16 @@
           const pts = Array.from(editor.pointers.values());
           const midX = (pts[0].x + pts[1].x) * 0.5, midY = (pts[0].y + pts[1].y) * 0.5;
           let idx = editor.selectedIdx;
-          if (idx < 0 || !editor.nodes[idx] || (editor.nodes[idx].type !== 'shield' && editor.nodes[idx].type !== 'citadel')) {
+          if (idx < 0 || !editor.nodes[idx] || (editor.nodes[idx].type !== 'shield' && editor.nodes[idx].type !== 'tower' && editor.nodes[idx].type !== 'citadel')) {
             idx = editor.nodes.findIndex(n => {
-              if (n.type !== 'shield' && n.type !== 'citadel') return false;
+              if (n.type !== 'shield' && n.type !== 'tower' && n.type !== 'citadel') return false;
               const R = getEffectiveRange(n);
               return Math.hypot(midX - toPxX(n.nx), midY - toPxY(n.ny)) <= R + 20;
             });
           }
           if (idx >= 0) {
             editor.selectedIdx = idx;
+            editor.inspectorOpen = true;
             editor.pinchActive = true;
             editor.pinchNodeIdx = idx;
             editor.dragging = false;
@@ -3038,21 +3451,48 @@
         edDownPos = { x, y };
         edMoved = false;
         if (hit >= 0) {
-          edWasSelected = (editor.selectedIdx === hit);
           editor.selectedIdx = hit;
+          editor.inspectorOpen = true;
           editor.dragging = true;
           const n = editor.nodes[hit];
           editor.dragOffsetX = x - toPxX(n.nx);
           editor.dragOffsetY = y - toPxY(n.ny);
+
+          // Detect symmetric counterpart forts for real-time mirrored dragging
+          editor.dragMirrors = [];
+          if (editor.symmetry !== 'none') {
+            const transforms = [];
+            if (editor.symmetry === 'v') transforms.push({ mx: false, my: true });
+            else if (editor.symmetry === 'h') transforms.push({ mx: true, my: false });
+            else if (editor.symmetry === 'quad') {
+              transforms.push({ mx: true, my: false }, { mx: false, my: true }, { mx: true, my: true });
+            }
+            const usedIdx = new Set([hit]);
+            const matchTol = 28 * baseUnit;
+            for (const tr of transforms) {
+              const tx = tr.mx ? (1 - n.nx) : n.nx;
+              const ty = tr.my ? (1 - n.ny) : n.ny;
+              let bestI = -1, bestD = matchTol;
+              for (let i = 0; i < editor.nodes.length; i++) {
+                if (usedIdx.has(i)) continue;
+                const d = Math.hypot((editor.nodes[i].nx - tx) * playRect.w, (editor.nodes[i].ny - ty) * playRect.h);
+                if (d < bestD) { bestD = d; bestI = i; }
+              }
+              if (bestI >= 0) {
+                usedIdx.add(bestI);
+                editor.dragMirrors.push({ idx: bestI, mx: tr.mx, my: tr.my });
+              }
+            }
+          }
           updateEditorUI();
         } else if (x >= playRect.x && x <= playRect.x + playRect.w && y >= playRect.y && y <= playRect.y + playRect.h) {
-          edWasSelected = false;
           const b = BRUSHES.find(k => k.id === editor.brush);
           if (b && b.type) {
             addEditorNode(toNormX(x), toNormY(y), b);
             updateEditorUI();
           } else {
             editor.selectedIdx = -1;
+            editor.inspectorOpen = false;
             updateEditorUI();
           }
         }
@@ -3079,20 +3519,21 @@
           const n = editor.nodes[editor.selectedIdx];
           n.nx = clamp(toNormX(x - editor.dragOffsetX), 0.06, 0.94);
           n.ny = clamp(toNormY(y - editor.dragOffsetY), 0.06, 0.94);
+          for (const m of editor.dragMirrors) {
+            const mn = editor.nodes[m.idx];
+            if (mn) {
+              mn.nx = clamp(m.mx ? (1 - n.nx) : n.nx, 0.06, 0.94);
+              mn.ny = clamp(m.my ? (1 - n.ny) : n.ny, 0.06, 0.94);
+            }
+          }
         }
       }
 
       function onEditorPointerUp(e) {
         editor.pointers.delete(e.pointerId);
         if (editor.pointers.size < 2) editor.pinchActive = false;
-        if (!edMoved && edWasSelected && editor.selectedIdx >= 0 && editor.nodes[editor.selectedIdx] && !editor.pinchActive) {
-          const n = editor.nodes[editor.selectedIdx];
-          const nextType = TYPE_CYCLE[(TYPE_CYCLE.indexOf(n.type) + 1) % TYPE_CYCLE.length];
-          n.type = nextType;
-          if (nextType === 'citadel' && n.troops < 30) n.troops = 50;
-          updateEditorUI();
-        }
         editor.dragging = false;
+        editor.dragMirrors = [];
         edDownPos = null;
       }
 
@@ -3124,10 +3565,13 @@
         game.troops = [];
         game.arrows = [];
         game.selectedIds.clear();
+        game.dispatchRatio = 0.5;
+        game.supplyMode = false;
         const bar = $('powerBar');
         if (bar) bar.innerHTML = '';
 
         setBattleHUDVisible(false);
+        updateBottomUI();
         $('editorTopBar').style.display = 'none';
         $('editorBottomBar').style.display = 'none';
         $('editorInspector').style.display = 'none';
@@ -3165,7 +3609,7 @@
         });
 
         on('shieldRandBtn', 'click', () => {
-          config.shieldCount = null;
+          config.shieldCount = config.shieldCount === null ? 0 : null;
           renderHomeSettings();
         });
         on('shieldMinusBtn', 'click', () => {
@@ -3175,12 +3619,13 @@
         });
         on('shieldPlusBtn', 'click', () => {
           const maxSp = getMaxSpecialPerType();
+          if (getLockedSpecialSum() >= getFreeSlots()) return;
           config.shieldCount = config.shieldCount === null ? Math.min(1, maxSp) : clamp(config.shieldCount + 1, 0, maxSp);
           renderHomeSettings();
         });
 
         on('vanRandBtn', 'click', () => {
-          config.vanguardCount = null;
+          config.vanguardCount = config.vanguardCount === null ? 0 : null;
           renderHomeSettings();
         });
         on('vanMinusBtn', 'click', () => {
@@ -3190,14 +3635,37 @@
         });
         on('vanPlusBtn', 'click', () => {
           const maxSp = getMaxSpecialPerType();
+          if (getLockedSpecialSum() >= getFreeSlots()) return;
           config.vanguardCount = config.vanguardCount === null ? Math.min(1, maxSp) : clamp(config.vanguardCount + 1, 0, maxSp);
+          renderHomeSettings();
+        });
+
+        on('towerRandBtn', 'click', () => {
+          config.towerCount = config.towerCount === null ? 0 : null;
+          renderHomeSettings();
+        });
+        on('towerMinusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          config.towerCount = config.towerCount === null ? 0 : clamp(config.towerCount - 1, 0, maxSp);
+          renderHomeSettings();
+        });
+        on('towerPlusBtn', 'click', () => {
+          const maxSp = getMaxSpecialPerType();
+          if (getLockedSpecialSum() >= getFreeSlots()) return;
+          config.towerCount = config.towerCount === null ? Math.min(1, maxSp) : clamp(config.towerCount + 1, 0, maxSp);
           renderHomeSettings();
         });
 
         on('citadelSeg', 'click', e => {
           const btn = e.target.closest('button[data-cit]');
           if (!btn) return;
-          config.citadelMode = btn.getAttribute('data-cit') || 'random';
+          const v = btn.getAttribute('data-cit') || 'random';
+          if (v === 'random') {
+            config.citadelMode = config.citadelMode === 'random' ? '0' : 'random';
+          } else {
+            if (v === '1' && config.citadelMode !== '1' && getLockedSpecialSum() >= getFreeSlots()) return;
+            config.citadelMode = v;
+          }
           renderHomeSettings();
         });
 
@@ -3360,24 +3828,78 @@
 
         on('edBackBtn', 'click', returnToHome);
         on('edSymBtn', 'click', () => {
-          const seq = ['none', 'v', 'quad'];
+          const seq = ['none', 'v', 'h', 'quad'];
           editor.symmetry = seq[(seq.indexOf(editor.symmetry) + 1) % seq.length];
           updateEditorUI();
         });
-        on('edClearBtn', 'click', () => { editor.nodes = []; editor.selectedIdx = -1; updateEditorUI(); });
+        on('edClearBtn', 'click', () => {
+          editor.nodes = [];
+          editor.selectedIdx = -1;
+          editor.inspectorOpen = false;
+          updateEditorUI();
+        });
         on('edSaveBtn', 'click', () => openSaveMapModal('editor'));
         on('edTestBtn', 'click', () => {
           const tempMap = { id: editor.mapId || 'test', name: editor.mapName || '試玩地圖', nodes: editor.nodes.map(normalizeNode) };
           openLaunchCustomModal(tempMap, true);
         });
 
-        on('edOwnerBtn', 'click', () => {
-          const n = editor.nodes[editor.selectedIdx];
-          if (!n) return;
-          const idx = OWNER_CYCLE.indexOf(n.owner);
-          n.owner = OWNER_CYCLE[(idx + 1) % OWNER_CYCLE.length];
+        on('edCloseInspBtn', 'click', () => {
+          editor.inspectorOpen = false;
           updateEditorUI();
         });
+        on('edTypeCycleBtn', 'click', () => {
+          const n = editor.nodes[editor.selectedIdx];
+          if (!n) return;
+          const nextType = TYPE_CYCLE[(TYPE_CYCLE.indexOf(n.type) + 1) % TYPE_CYCLE.length];
+          n.type = nextType;
+          if (nextType === 'citadel' && n.troops < 30) n.troops = 50;
+          else if (nextType === 'capital' && n.owner === 'neutral') n.owner = getNextAvailableCapitalOwner(editor.nodes);
+          updateEditorUI();
+        });
+
+        // Floating Inspector drag by blank area
+        const inspEl = $('editorInspector');
+        if (inspEl) {
+          let inspDrag = { active: false, id: null, offsetX: 0, offsetY: 0 };
+          inspEl.addEventListener('pointerdown', e => {
+            if (e.target.closest('button, input, select, textarea')) return;
+            const wrapRect = $('canvasWrap').getBoundingClientRect();
+            const inspRect = inspEl.getBoundingClientRect();
+            inspDrag.active = true;
+            inspDrag.id = e.pointerId;
+            inspDrag.offsetX = e.clientX - inspRect.left;
+            inspDrag.offsetY = e.clientY - inspRect.top;
+            editor.inspPos = { x: inspRect.left - wrapRect.left, y: inspRect.top - wrapRect.top };
+            inspEl.classList.add('dragging-insp');
+            if (inspEl.setPointerCapture) {
+              try { inspEl.setPointerCapture(e.pointerId); } catch (_) {}
+            }
+            e.stopPropagation();
+          });
+          inspEl.addEventListener('pointermove', e => {
+            if (!inspDrag.active || e.pointerId !== inspDrag.id) return;
+            const wrapRect = $('canvasWrap').getBoundingClientRect();
+            const iw = inspEl.offsetWidth || 300;
+            const ih = inspEl.offsetHeight || 135;
+            const nx = clamp(e.clientX - wrapRect.left - inspDrag.offsetX, 4, Math.max(4, wrapW - iw - 4));
+            const ny = clamp(e.clientY - wrapRect.top - inspDrag.offsetY, 4, Math.max(4, wrapH - ih - 4));
+            editor.inspPos = { x: nx, y: ny };
+            inspEl.style.left = nx + 'px';
+            inspEl.style.top = ny + 'px';
+            e.stopPropagation();
+          });
+          const endInspDrag = e => {
+            if (!inspDrag.active || e.pointerId !== inspDrag.id) return;
+            inspDrag.active = false;
+            inspEl.classList.remove('dragging-insp');
+            if (inspEl.releasePointerCapture) {
+              try { inspEl.releasePointerCapture(e.pointerId); } catch (_) {}
+            }
+          };
+          inspEl.addEventListener('pointerup', endInspDrag);
+          inspEl.addEventListener('pointercancel', endInspDrag);
+        }
 
         const adjTroops = d => {
           const n = editor.nodes[editor.selectedIdx];
@@ -3393,6 +3915,7 @@
           if (editor.selectedIdx >= 0) {
             editor.nodes.splice(editor.selectedIdx, 1);
             editor.selectedIdx = -1;
+            editor.inspectorOpen = false;
             updateEditorUI();
           }
         });
