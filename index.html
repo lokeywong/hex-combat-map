@@ -594,8 +594,8 @@
           • <b>小型／中型據點</b>：+3～+4/5秒（上限 50）、+6/5秒（上限 70）。<br>
           • <b>🛡️ 盾牌堡</b>：+4/5秒（上限 55），周圍為<b>半透明實心光環</b>（中立為炭墨灰、佔領後即時轉為陣營代表色）。<b>無論中立或陣營佔領皆享有 25% 防守加成</b>（每 4 名進攻兵才能抵銷 3 名守軍）；中立時光環會令<b>所有經過的部隊</b>減速 50% 並顯示炭墨色向下箭嘴（<b>↓</b>），被佔領後則僅對敵軍減速並顯示該陣營色向下箭嘴。<br>
           • <b>➹ 先鋒營</b>：開局 14 兵，+5/5秒（上限 60），派出部隊享 <b>1.5 倍行軍速度</b>並附帶疾行尾跡。<br>
-          • <b>🗼 守塔</b>：開局 18 中立守軍，佔領後 +4/5秒（上限 40），周圍為較細淡的<b>單層等距短虛線圈</b>（半徑約中央關隘 75%）。每 5 秒（無論中立或已佔領）對圈內最多 1 支非友軍部隊發射哨戒箭矢削減 <b>3 兵</b>；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。<br>
-          • <b>🏯 中央關隘</b>：開局 50 中立守軍，佔領後 +8/7.5秒（上限 160），周圍為<b>純圓形兵法墨跡虛線圈</b>（長劃—短點虛線，中立為深炭墨色、佔領後轉為陣營色；直徑上限為戰場寬度 68%，保留左右側翼繞行走廊）。每 5 秒（無論中立或已佔領）對圈內最多 2 支非友軍部隊發射哨戒箭矢各削減 <b>5 兵</b>；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。
+          • <b>🗼 守塔</b>：開局 18 中立守軍，佔領後 +4/5秒（上限 40），周圍為較細淡的<b>單層等距短虛線圈</b>（半徑約中央關隘 75%）。每 <b>3.5 秒</b>充能完畢後維持就緒待發，於外圈 12 點鐘方向亮起陣營色（中立為墨褐色）脈動圓點；敵軍踏入射程或抵達堡壘結算前將立即優先開火，對圈內最多 1 支非友軍部隊削減 <b>3 兵</b>（開火後圓點隱藏並重新充能）；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。<br>
+          • <b>🏯 中央關隘</b>：開局 50 中立守軍，佔領後 +8/7.5秒（上限 160），周圍為<b>純圓形兵法墨跡虛線圈</b>（長劃—短點虛線，中立為深炭墨色、佔領後轉為陣營色；直徑上限為戰場寬度 68%，保留左右側翼繞行走廊）。每 <b>5.0 秒</b>充能完畢後維持就緒待發，於外圈 12 點鐘方向亮起陣營色（中立為墨褐色）脈動圓點；敵軍踏入射程或抵達堡壘結算前將立即優先開火，對圈內最多 2 支非友軍部隊各削減 <b>5 兵</b>（開火後圓點隱藏並重新充能）；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。
         </div>
         <div class="sub-box">
           <strong>👆 操作與支援手勢</strong><br>
@@ -741,13 +741,29 @@
       const SHIELD_DEF_MULT = 1 / SHIELD_ATK_EFF;
 
       const AI_DIFFS = {
-        easy:   { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false },
-        normal: { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false },
-        hard:   { label: '困難', interval: 1.45, minRatio: 0.48, maxRatio: 0.92, aggro: 0.90, reinforce: true,  defend: true,  coord: true  }
+        easy:   { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.20 },
+        normal: { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.12 },
+        hard:   { label: '困難', interval: 1.45, minRatio: 0.48, maxRatio: 0.92, aggro: 0.90, reinforce: true,  defend: true,  coord: true,  mistakeRate: 0 }
       };
+
+      function getEffectiveAIDiff(diffKey) {
+        const isMultiAI = game.factions.length >= 3;
+        if (diffKey === 'easy') {
+          return isMultiAI
+            ? { label: '簡單', interval: 4.4, minRatio: 0.42, maxRatio: 0.50, aggro: 0.38, reinforce: false, defend: false, coord: false, mistakeRate: 0.26 }
+            : { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.20 };
+        }
+        if (diffKey === 'normal') {
+          return isMultiAI
+            ? { label: '普通', interval: 3.4, minRatio: 0.48, maxRatio: 0.62, aggro: 0.55, reinforce: false, defend: false, coord: false, mistakeRate: 0.18 }
+            : { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.12 };
+        }
+        return AI_DIFFS[diffKey] || AI_DIFFS.normal;
+      }
 
       const PRODUCTION_INTERVAL = 5.0;
       const CITADEL_PROD_INTERVAL = 7.5;
+      const TOWER_SENTRY_INTERVAL = 3.5;
       const CITADEL_SENTRY_INTERVAL = 5.0;
       const FORT_COOLDOWN = 2.0;
       const STORAGE_KEY = 'hex_combat_map_custom_v1';
@@ -1498,16 +1514,31 @@
         return { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantTower, wantNormal: rem };
       }
 
+      function getTowerClearance(nodeA, nodeB) {
+        let req = 0;
+        if (nodeA && nodeA.type === 'tower') {
+          const otherR = nodeB ? getFortSpec(nodeB.type).r : 20 * baseUnit;
+          req = Math.max(req, getTowerRange(nodeA) + otherR + 10 * baseUnit);
+        }
+        if (nodeB && nodeB.type === 'tower') {
+          const otherR = nodeA ? getFortSpec(nodeA.type).r : 20 * baseUnit;
+          req = Math.max(req, getTowerRange(nodeB) + otherR + 10 * baseUnit);
+        }
+        return req;
+      }
+
       function buildSingleFairMapCandidate(slotCounts) {
         const { totalPlayers, totalForts, wantCitadel, wantShield, wantVanguard, wantTower, wantNormal } = slotCounts;
         const W = playRect.w, H = playRect.h;
 
-        const padX = clamp(30 * baseUnit / W, 0.065, 0.11);
-        const padY = clamp(34 * baseUnit / H, 0.065, 0.11);
-        const usableW = W * (1 - padX * 2);
-        const usableH = H * (1 - padY * 2);
-        const idealDist = 0.72 * Math.sqrt((usableW * usableH) / Math.max(4, totalForts));
-        const minSafeDist = Math.max(48 * baseUnit, idealDist * 0.88);
+        const padX = clamp(24 * baseUnit / W, 0.052, 0.085);
+        const padY = clamp(26 * baseUnit / H, 0.052, 0.085);
+        const minX = W * padX, maxX = W * (1 - padX);
+        const minY = H * padY, maxY = H * (1 - padY);
+        const usableW = maxX - minX;
+        const usableH = maxY - minY;
+        const idealDist = 0.82 * Math.sqrt((usableW * usableH) / Math.max(4, totalForts));
+        const minSafeDist = Math.max(58 * baseUnit, idealDist * 0.88);
 
         const rollTroops = t => {
           if (t === 'small') return 10 + Math.floor(Math.random() * 3);
@@ -1520,20 +1551,33 @@
 
         const nodes = [];
         let citadelR = 0;
+        const cx = W * 0.5, cy = H * 0.5;
 
         if (wantCitadel === 1) {
           const cScale = rollRandomRangeScale('citadel');
-          const cNode = { x: W * 0.5, y: H * 0.5, type: 'citadel', owner: 'neutral', troops: 50, fixed: true, rangeScale: cScale };
+          const cNode = { x: cx, y: cy, type: 'citadel', owner: 'neutral', troops: 50, fixed: true, rangeScale: cScale };
           citadelR = getCitadelRange(cNode);
           nodes.push(cNode);
         }
 
-        const cx = W * 0.5, cy = H * 0.5;
-        const rx = usableW * 0.485;
-        const ry = usableH * 0.485;
+        const projectToRect = (ang, ratio) => {
+          const dx = Math.cos(ang), dy = Math.sin(ang);
+          const halfW = usableW * 0.5, halfH = usableH * 0.5;
+          const t = Math.min(
+            Math.abs(dx) > 1e-4 ? halfW / Math.abs(dx) : Infinity,
+            Math.abs(dy) > 1e-4 ? halfH / Math.abs(dy) : Infinity
+          );
+          return {
+            x: clamp(cx + dx * t * ratio, minX, maxX),
+            y: clamp(cy + dy * t * ratio, minY, maxY)
+          };
+        };
+
         const baseRot = totalPlayers === 4
-          ? (Math.random() < 0.5 ? Math.PI * 0.25 : 0) + (Math.random() - 0.5) * 0.14
-          : Math.random() * Math.PI * 2;
+          ? Math.PI * 0.25 + (Math.random() - 0.5) * 0.10
+          : (totalPlayers === 2
+            ? (Math.random() < 0.5 ? Math.PI * 0.25 : Math.PI * 0.75) + (Math.random() - 0.5) * 0.24
+            : Math.random() * Math.PI * 2);
         const shuffledFacs = shuffle(game.factions);
         const homeAngles = [];
         const homeNodes = [];
@@ -1541,161 +1585,184 @@
         for (let i = 0; i < totalPlayers; i++) {
           const ang = baseRot + (i * Math.PI * 2) / totalPlayers;
           homeAngles.push(ang);
-          const hx = clamp(cx + Math.cos(ang) * rx, W * padX, W * (1 - padX));
-          const hy = clamp(cy + Math.sin(ang) * ry, H * padY, H * (1 - padY));
+          const hp = projectToRect(ang, 0.95);
           const hn = {
-            x: hx, y: hy, type: 'capital', owner: shuffledFacs[i].id, troops: 25,
+            x: hp.x, y: hp.y, type: 'capital', owner: shuffledFacs[i].id, troops: 25,
             fixed: true, rangeScale: 1.0
           };
           nodes.push(hn);
           homeNodes.push(hn);
         }
 
-        const pool = [];
-        for (let i = 0; i < wantShield; i++) pool.push('shield');
-        for (let i = 0; i < wantVanguard; i++) pool.push('vanguard');
-        for (let i = 0; i < wantTower; i++) pool.push('tower');
-        for (let i = 0; i < wantNormal; i++) pool.push(i % 3 === 0 ? 'medium' : 'small');
-
-        const starterDirSign = Math.random() < 0.5 ? 1 : -1;
-        const starterAngleOffset = starterDirSign * clamp(0.46 - totalPlayers * 0.04, 0.28, 0.42);
-        const starterRadiusRatio = 0.62;
-        for (let i = 0; i < totalPlayers; i++) {
-          if (pool.length === 0) break;
-          let sIdx = pool.indexOf('small');
-          if (sIdx < 0) sIdx = pool.indexOf('medium');
-          const pickedType = sIdx >= 0 ? pool.splice(sIdx, 1)[0] : pool.shift();
-
-          const sAng = homeAngles[i] + starterAngleOffset;
-          let sx = cx + Math.cos(sAng) * rx * starterRadiusRatio;
-          let sy = cy + Math.sin(sAng) * ry * starterRadiusRatio;
-          const dCenter = Math.hypot(sx - cx, sy - cy);
-          const safeCenterR = citadelR > 0 ? citadelR + 28 * baseUnit : 56 * baseUnit;
-          if (dCenter < safeCenterR && dCenter > 0.01) {
-            const boost = safeCenterR / dCenter;
-            sx = cx + (sx - cx) * boost;
-            sy = cy + (sy - cy) * boost;
+        const violatesTowerClearance = (px, py, candType, candScale) => {
+          const temp = { x: px, y: py, type: candType, rangeScale: candScale };
+          for (const n of nodes) {
+            const req = getTowerClearance(temp, n);
+            if (req > 0 && Math.hypot(px - n.x, py - n.y) < req) return true;
           }
-          sx = clamp(sx, W * padX, W * (1 - padX));
-          sy = clamp(sy, H * padY, H * (1 - padY));
-          nodes.push({
-            x: sx, y: sy,
-            type: pickedType,
-            owner: 'neutral',
-            troops: rollTroops(pickedType),
-            fixed: false,
-            rangeScale: rollRandomRangeScale(pickedType)
-          });
-        }
+          return false;
+        };
 
-        const typeCounts = {};
-        for (const t of pool) typeCounts[t] = (typeCounts[t] || 0) + 1;
+        // Priority 1: Place all Watchtowers first so every subsequent fort strictly avoids their firing zones
+        for (let tIdx = 0; tIdx < wantTower; tIdx++) {
+          const tScale = rollRandomRangeScale('tower');
+          const tTroops = rollTroops('tower');
+          let bestPt = null, bestScore = -Infinity;
+          let fallbackPt = null, fallbackScore = -Infinity;
 
-        const symRings = [];
-        const leftoverSingles = [];
-        Object.keys(typeCounts).forEach(t => {
-          let cnt = typeCounts[t];
-          for (let k = 0; k < 10 && cnt >= totalPlayers; k++) {
-            symRings.push(t);
-            cnt -= totalPlayers;
-          }
-          for (let k = 0; k < cnt; k++) {
-            leftoverSingles.push(t);
-          }
-        });
+          for (let attempt = 0; attempt < 48; attempt++) {
+            const px = minX + Math.random() * usableW;
+            const py = minY + Math.random() * usableH;
+            if (citadelR > 0 && Math.hypot(px - cx, py - cy) < citadelR + 24 * baseUnit) continue;
 
-        for (const ringType of symRings) {
-          const ringTroops = rollTroops(ringType);
-          const ringScale = rollRandomRangeScale(ringType);
-          let bestCand = null, bestScore = -1;
-          for (let attempt = 0; attempt < 22; attempt++) {
-            const candAng = baseRot + (Math.random() - 0.5) * ((Math.PI * 2) / totalPlayers);
-            const candRad = 0.42 + Math.random() * 0.48;
-            const px = clamp(cx + Math.cos(candAng) * rx * candRad, W * padX, W * (1 - padX));
-            const py = clamp(cy + Math.sin(candAng) * ry * candRad, H * padY, H * (1 - padY));
-            const dCit = Math.hypot(px - cx, py - cy);
-            if (citadelR > 0 && dCit < citadelR + 24 * baseUnit) continue;
-
+            const temp = { x: px, y: py, type: 'tower', rangeScale: tScale };
             let minD = Infinity;
-            for (const n of nodes) minD = Math.min(minD, Math.hypot(px - n.x, py - n.y));
-            if (minD > bestScore) {
-              bestScore = minD;
-              bestCand = { ang: candAng, rad: candRad };
-            }
-          }
-
-          const chosen = bestCand || { ang: baseRot + Math.PI / totalPlayers, rad: 0.65 };
-          for (let i = 0; i < totalPlayers; i++) {
-            const a = chosen.ang + (i * Math.PI * 2) / totalPlayers;
-            const px = clamp(cx + Math.cos(a) * rx * chosen.rad, W * padX, W * (1 - padX));
-            const py = clamp(cy + Math.sin(a) * ry * chosen.rad, H * padY, H * (1 - padY));
-            nodes.push({ x: px, y: py, type: ringType, owner: 'neutral', troops: ringTroops, fixed: false, rangeScale: ringScale });
-          }
-        }
-
-        for (const singleType of shuffle(leftoverSingles)) {
-          const sTroops = rollTroops(singleType);
-          const sScale = rollRandomRangeScale(singleType);
-          const allowLightOverlap = singleType === 'tower' && Math.random() < 0.35;
-          const myRange = singleType === 'tower' ? getEffectiveRange({ type: 'tower', rangeScale: sScale }) : 0;
-          let bestPt = null, bestVal = -Infinity;
-
-          for (let attempt = 0; attempt < 30; attempt++) {
-            let px, py;
-            if (totalPlayers === 2) {
-              const perpAng = baseRot + Math.PI * 0.5;
-              const side = attempt % 2 === 0 ? 1 : -1;
-              const mag = (0.28 + Math.random() * 0.64) * side;
-              px = cx + Math.cos(perpAng) * rx * mag;
-              py = cy + Math.sin(perpAng) * ry * mag;
-            } else {
-              px = W * (padX + Math.random() * (1 - padX * 2));
-              py = H * (padY + Math.random() * (1 - padY * 2));
-            }
-            px = clamp(px, W * padX, W * (1 - padX));
-            py = clamp(py, H * padY, H * (1 - padY));
-
-            const dCit = Math.hypot(px - cx, py - cy);
-            if (citadelR > 0 && dCit < citadelR + 22 * baseUnit) continue;
-
-            let minD = Infinity;
-            let overlapPenalty = 0;
-            let hardRejected = false;
+            let clearViolation = 0;
             for (const n of nodes) {
               const d = Math.hypot(px - n.x, py - n.y);
               minD = Math.min(minD, d);
-              if (singleType === 'tower' && (n.type === 'shield' || n.type === 'tower' || n.type === 'citadel')) {
-                const otherR = getEffectiveRange(n);
-                const overlap = (myRange + otherR) - d;
-                if (overlap > 0) {
-                  const smallerR = Math.min(myRange, otherR);
-                  if (overlap > smallerR * 0.35) {
-                    hardRejected = true;
-                    break;
-                  }
-                  if (!allowLightOverlap) {
-                    overlapPenalty += 180 + overlap * 2.5;
-                  }
-                }
-              }
+              const req = getTowerClearance(temp, n);
+              if (req > 0 && d < req) clearViolation += (req - d);
             }
-            if (hardRejected) continue;
 
             const homeDists = homeNodes.map(h => Math.hypot(px - h.x, py - h.y));
             const spread = Math.max(...homeDists) - Math.min(...homeDists);
-            const score = minD * 1.4 - spread * 0.85 - overlapPenalty;
-            if (score > bestVal) {
-              bestVal = score;
-              bestPt = { x: px, y: py };
+            const score = minD * 1.45 - spread * 0.45;
+
+            if (clearViolation === 0) {
+              if (score > bestScore) { bestScore = score; bestPt = { x: px, y: py }; }
+            } else {
+              const fbScore = score - clearViolation * 6;
+              if (fbScore > fallbackScore) { fallbackScore = fbScore; fallbackPt = { x: px, y: py }; }
             }
           }
 
-          if (bestPt) {
-            nodes.push({ x: bestPt.x, y: bestPt.y, type: singleType, owner: 'neutral', troops: sTroops, fixed: false, rangeScale: sScale });
+          const chosen = bestPt || fallbackPt || { x: cx, y: cy };
+          nodes.push({ x: chosen.x, y: chosen.y, type: 'tower', owner: 'neutral', troops: tTroops, fixed: false, rangeScale: tScale });
+        }
+
+        // Remaining pool (shields, vanguards, normal small/medium neutrals)
+        const specialPool = [];
+        for (let i = 0; i < wantShield; i++) specialPool.push('shield');
+        for (let i = 0; i < wantVanguard; i++) specialPool.push('vanguard');
+        const normalPool = [];
+        for (let i = 0; i < wantNormal; i++) normalPool.push(i % 3 === 0 ? 'medium' : 'small');
+
+        // Starter neutral near each capital (keeping clear of citadel & watchtowers)
+        const starterDirSign = Math.random() < 0.5 ? 1 : -1;
+        const starterAngleOffset = starterDirSign * clamp(0.46 - totalPlayers * 0.04, 0.28, 0.42);
+        for (let i = 0; i < totalPlayers; i++) {
+          let pickedType = null;
+          if (normalPool.length > 0) {
+            const sIdx = normalPool.indexOf('small');
+            pickedType = sIdx >= 0 ? normalPool.splice(sIdx, 1)[0] : normalPool.shift();
+          } else if (specialPool.length > 0) {
+            pickedType = specialPool.shift();
+          } else break;
+
+          const sScale = rollRandomRangeScale(pickedType);
+          const baseAng = homeAngles[i] + starterAngleOffset;
+          let chosenPt = null, bestSc = -Infinity;
+          for (let attempt = 0; attempt < 24; attempt++) {
+            const angJitter = attempt === 0 ? 0 : (Math.random() - 0.5) * 0.55;
+            const radRatio = attempt === 0 ? 0.68 : (0.56 + Math.random() * 0.34);
+            const pt = projectToRect(baseAng + angJitter, radRatio);
+            const dCenter = Math.hypot(pt.x - cx, pt.y - cy);
+            const safeCenterR = citadelR > 0 ? citadelR + 28 * baseUnit : 44 * baseUnit;
+            if (dCenter < safeCenterR) continue;
+            if (violatesTowerClearance(pt.x, pt.y, pickedType, sScale)) continue;
+
+            let minD = Infinity;
+            for (const n of nodes) minD = Math.min(minD, Math.hypot(pt.x - n.x, pt.y - n.y));
+            const dHome = Math.hypot(pt.x - homeNodes[i].x, pt.y - homeNodes[i].y);
+            const sc = minD * 1.3 - Math.abs(dHome - idealDist * 1.1) * 0.5;
+            if (sc > bestSc) { bestSc = sc; chosenPt = pt; }
+          }
+          if (!chosenPt) chosenPt = projectToRect(baseAng, 0.68);
+          nodes.push({
+            x: chosenPt.x, y: chosenPt.y,
+            type: pickedType, owner: 'neutral',
+            troops: rollTroops(pickedType), fixed: false, rangeScale: sScale
+          });
+        }
+
+        // Place remaining special forts (shield / vanguard) with full-rectangle farthest-point sampling
+        for (const spType of shuffle(specialPool)) {
+          const sTroops = rollTroops(spType);
+          const sScale = rollRandomRangeScale(spType);
+          let bestPt = null, bestVal = -Infinity;
+          let fallbackPt = null, fallbackVal = -Infinity;
+
+          for (let attempt = 0; attempt < 42; attempt++) {
+            const px = minX + Math.random() * usableW;
+            const py = minY + Math.random() * usableH;
+            if (citadelR > 0 && Math.hypot(px - cx, py - cy) < citadelR + 22 * baseUnit) continue;
+
+            let minD = Infinity;
+            let clearViolation = 0;
+            const temp = { x: px, y: py, type: spType, rangeScale: sScale };
+            for (const n of nodes) {
+              const d = Math.hypot(px - n.x, py - n.y);
+              minD = Math.min(minD, d);
+              const req = getTowerClearance(temp, n);
+              if (req > 0 && d < req) clearViolation += (req - d);
+            }
+
+            const homeDists = homeNodes.map(h => Math.hypot(px - h.x, py - h.y));
+            const spread = Math.max(...homeDists) - Math.min(...homeDists);
+            const score = minD * 1.5 - spread * 0.55;
+
+            if (clearViolation === 0) {
+              if (score > bestVal) { bestVal = score; bestPt = { x: px, y: py }; }
+            } else {
+              const fb = score - clearViolation * 6;
+              if (fb > fallbackVal) { fallbackVal = fb; fallbackPt = { x: px, y: py }; }
+            }
+          }
+
+          const chosen = bestPt || fallbackPt;
+          if (chosen) {
+            nodes.push({ x: chosen.x, y: chosen.y, type: spType, owner: 'neutral', troops: sTroops, fixed: false, rangeScale: sScale });
           }
         }
 
-        for (let iter = 0; iter < 36; iter++) {
+        // Place all remaining normal neutrals using full-rectangle farthest-point (Poisson-disc style) sampling
+        for (const normType of shuffle(normalPool)) {
+          const nTroops = rollTroops(normType);
+          let bestPt = null, bestVal = -Infinity;
+          let fallbackPt = null, fallbackVal = -Infinity;
+
+          for (let attempt = 0; attempt < 44; attempt++) {
+            const px = minX + Math.random() * usableW;
+            const py = minY + Math.random() * usableH;
+            if (citadelR > 0 && Math.hypot(px - cx, py - cy) < citadelR + 22 * baseUnit) continue;
+
+            let minD = Infinity;
+            let clearViolation = 0;
+            const temp = { x: px, y: py, type: normType, rangeScale: 1.0 };
+            for (const n of nodes) {
+              const d = Math.hypot(px - n.x, py - n.y);
+              minD = Math.min(minD, d);
+              const req = getTowerClearance(temp, n);
+              if (req > 0 && d < req) clearViolation += (req - d);
+            }
+
+            if (clearViolation === 0) {
+              if (minD > bestVal) { bestVal = minD; bestPt = { x: px, y: py }; }
+            } else {
+              const fb = minD - clearViolation * 6;
+              if (fb > fallbackVal) { fallbackVal = fb; fallbackPt = { x: px, y: py }; }
+            }
+          }
+
+          const chosen = bestPt || fallbackPt;
+          if (chosen) {
+            nodes.push({ x: chosen.x, y: chosen.y, type: normType, owner: 'neutral', troops: nTroops, fixed: false, rangeScale: 1.0 });
+          }
+        }
+
+        // 48-iteration force-directed relaxation with strict Watchtower clearance
+        for (let iter = 0; iter < 48; iter++) {
           const fx = new Float32Array(nodes.length);
           const fy = new Float32Array(nodes.length);
 
@@ -1705,8 +1772,11 @@
               let dy = nodes[i].y - nodes[j].y;
               let d = Math.hypot(dx, dy);
               if (d < 0.01) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d = 0.5; }
-              if (d < minSafeDist) {
-                const push = ((minSafeDist - d) / minSafeDist) * 11.5;
+              const towerReq = getTowerClearance(nodes[i], nodes[j]);
+              const pairSafe = Math.max(minSafeDist, towerReq);
+              if (d < pairSafe) {
+                const strength = towerReq > minSafeDist ? 16.0 : 12.0;
+                const push = ((pairSafe - d) / pairSafe) * strength;
                 const ux = dx / d, uy = dy / d;
                 fx[i] += ux * push; fy[i] += uy * push;
                 fx[j] -= ux * push; fy[j] -= uy * push;
@@ -1717,14 +1787,42 @@
           for (let i = 0; i < nodes.length; i++) {
             const n = nodes[i];
             if (n.fixed) continue;
-            n.x = clamp(n.x + fx[i] * 0.42, W * padX, W * (1 - padX));
-            n.y = clamp(n.y + fy[i] * 0.42, H * padY, H * (1 - padY));
+            n.x = clamp(n.x + fx[i] * 0.44, minX, maxX);
+            n.y = clamp(n.y + fy[i] * 0.44, minY, maxY);
             if (citadelR > 0 && n.type !== 'citadel') {
               const dc = Math.hypot(n.x - cx, n.y - cy);
               const safeR = citadelR + 20 * baseUnit;
               if (dc < safeR && dc > 0.01) {
-                n.x = clamp(cx + ((n.x - cx) / dc) * safeR, W * padX, W * (1 - padX));
-                n.y = clamp(cy + ((n.y - cy) / dc) * safeR, H * padY, H * (1 - padY));
+                n.x = clamp(cx + ((n.x - cx) / dc) * safeR, minX, maxX);
+                n.y = clamp(cy + ((n.y - cy) / dc) * safeR, minY, maxY);
+              }
+            }
+          }
+
+          // Hard push-out pass against any Watchtower firing ring
+          for (let i = 0; i < nodes.length; i++) {
+            const a = nodes[i];
+            for (let j = i + 1; j < nodes.length; j++) {
+              const b = nodes[j];
+              const req = getTowerClearance(a, b);
+              if (req <= 0) continue;
+              let dx = b.x - a.x, dy = b.y - a.y;
+              let d = Math.hypot(dx, dy);
+              if (d >= req) continue;
+              if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+              const ux = dx / d, uy = dy / d;
+              const need = req - d + 0.5;
+              if (!a.fixed && !b.fixed) {
+                a.x = clamp(a.x - ux * need * 0.5, minX, maxX);
+                a.y = clamp(a.y - uy * need * 0.5, minY, maxY);
+                b.x = clamp(b.x + ux * need * 0.5, minX, maxX);
+                b.y = clamp(b.y + uy * need * 0.5, minY, maxY);
+              } else if (!a.fixed) {
+                a.x = clamp(a.x - ux * need, minX, maxX);
+                a.y = clamp(a.y - uy * need, minY, maxY);
+              } else if (!b.fixed) {
+                b.x = clamp(b.x + ux * need, minX, maxX);
+                b.y = clamp(b.y + uy * need, minY, maxY);
               }
             }
           }
@@ -1757,13 +1855,29 @@
         const varianceRatio = maxAcc > 0 ? (maxAcc - minAcc) / maxAcc : 0;
 
         let minPairDist = Infinity;
+        let towerOverlapCount = 0;
         for (let i = 0; i < nodes.length; i++) {
           for (let j = i + 1; j < nodes.length; j++) {
-            minPairDist = Math.min(minPairDist, Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y));
+            const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+            minPairDist = Math.min(minPairDist, d);
+            const req = getTowerClearance(nodes[i], nodes[j]);
+            if (req > 0 && d < req - 1.5) towerOverlapCount++;
           }
         }
 
-        return { nodes, varianceRatio, minPairDist, targetMinDist: minSafeDist * 0.78, nearestAllNeutral };
+        // Four-quadrant balance metric (excluding center citadel)
+        const quads = [0, 0, 0, 0];
+        for (const n of nodes) {
+          if (n.type === 'citadel' && Math.hypot(n.x - cx, n.y - cy) < 10) continue;
+          const qi = (n.x >= cx ? 1 : 0) + (n.y >= cy ? 2 : 0);
+          quads[qi]++;
+        }
+        const quadSpread = Math.max(...quads) - Math.min(...quads);
+
+        return {
+          nodes, varianceRatio, minPairDist, targetMinDist: minSafeDist * 0.80,
+          nearestAllNeutral, towerOverlapCount, quadSpread
+        };
       }
 
       function generateSmartAdaptiveMap() {
@@ -1772,16 +1886,18 @@
         let bestCandidate = null;
         let bestPenalty = Infinity;
 
-        for (let trial = 0; trial < 10; trial++) {
+        for (let trial = 0; trial < 18; trial++) {
           const cand = buildSingleFairMapCandidate(slotCounts);
-          const spacingPenalty = cand.minPairDist < cand.targetMinDist ? (cand.targetMinDist - cand.minPairDist) * 0.05 : 0;
+          const spacingPenalty = cand.minPairDist < cand.targetMinDist ? (cand.targetMinDist - cand.minPairDist) * 0.08 : 0;
           const neighborPenalty = cand.nearestAllNeutral ? 0 : 80;
-          const penalty = cand.varianceRatio * 100 + spacingPenalty + neighborPenalty;
+          const towerPenalty = cand.towerOverlapCount * 600;
+          const quadPenalty = cand.quadSpread * 10;
+          const penalty = cand.varianceRatio * 100 + spacingPenalty + neighborPenalty + towerPenalty + quadPenalty;
           if (penalty < bestPenalty) {
             bestPenalty = penalty;
             bestCandidate = cand;
           }
-          if (cand.nearestAllNeutral && cand.varianceRatio <= 0.08 && cand.minPairDist >= cand.targetMinDist) break;
+          if (cand.towerOverlapCount === 0 && cand.nearestAllNeutral && cand.varianceRatio <= 0.08 && cand.minPairDist >= cand.targetMinDist && cand.quadSpread <= 1) break;
         }
 
         return bestCandidate.nodes.map((n, idx) => createFort(idx, n.x / W, n.y / H, n.type, n.owner, n.troops, n.rangeScale));
@@ -1946,7 +2062,7 @@
 
       function fireSentryFort(fort) {
         const targets = getSentryLockedTargets(fort);
-        if (!targets.length) return;
+        if (!targets.length) return false;
         fort.shotFlash = 1.0;
         const dmgVal = fort.type === 'citadel' ? 5 : 3;
         const arrowColor = fort.owner === 'neutral' ? '#8F2D1E' : getFactionMeta(fort.owner).color;
@@ -1972,6 +2088,7 @@
             dur: 0.65
           });
         }
+        return true;
       }
 
       function countCitadelZoneCrossings(src, dst, factionId) {
@@ -2055,8 +2172,11 @@
         faction.aiTimer -= dt;
         if (faction.aiTimer > 0) return;
         const diffKey = config.difficulty;
-        const diff = AI_DIFFS[diffKey] || AI_DIFFS.normal;
+        const diff = getEffectiveAIDiff(diffKey);
         faction.aiTimer = diff.interval * (0.88 + Math.random() * 0.24);
+
+        // Humanized mistake rate for Easy / Normal (Hard is 0)
+        if (diff.mistakeRate > 0 && Math.random() < diff.mistakeRate) return;
 
         const myForts = game.fortresses.filter(f => f.owner === faction.id);
         if (!myForts.length) return;
@@ -2078,6 +2198,7 @@
         }
         const isFFA = aliveCount >= 3;
         const isOpeningPhase = game.elapsed < 15.0;
+        const isNormalOpening = diffKey === 'normal' && game.elapsed < 20.0;
         const myThreat = threatMap[faction.id] || 1;
         const myTotalTroops = getFactionTotalTroops(faction.id);
 
@@ -2104,41 +2225,49 @@
           }
         }
 
-        if (diffKey !== 'easy' && !isOpeningPhase) {
+        const hasEasyNeutrals = game.fortresses.some(f => f.owner === 'neutral' && f.type !== 'citadel');
+        const underAnyAttack = Object.keys(incoming).length > 0;
+
+        // Multi-fort Citadel focus: Hard only, disciplined (no blind all-in)
+        if (diffKey === 'hard' && !isOpeningPhase && !underAnyAttack) {
           const targetCitadel = game.fortresses
             .filter(f => f.type === 'citadel' && f.owner !== faction.id)
             .sort((a, b) => a.troops - b.troops)[0];
 
-          const readyForCitadel = diffKey === 'hard'
-            ? (myForts.length >= 2 || myTotalTroops >= 72)
-            : (game.elapsed >= 24 || myForts.length >= 2);
+          if (targetCitadel) {
+            const citadelWeakened = targetCitadel.troops <= 28;
+            const econReady = (!hasEasyNeutrals && myForts.length >= 3 && myTotalTroops >= 85)
+              || (citadelWeakened && myForts.length >= 2 && myTotalTroops >= 55)
+              || (game.elapsed >= 40 && myForts.length >= 4 && myTotalTroops >= 110);
 
-          if (targetCitadel && readyForCitadel) {
-            const sendCap = diffKey === 'hard' ? 0.80 : 0.72;
-            const attackers = ready
-              .filter(s => s.troops >= 14 && !incoming[s.id])
-              .map(s => ({
-                fort: s,
-                dist: Math.hypot(targetCitadel.x - s.x, targetCitadel.y - s.y),
-                avail: Math.floor(s.troops * sendCap)
-              }))
-              .sort((a, b) => a.dist - b.dist)
-              .slice(0, 3);
+            if (econReady) {
+              const sendCap = 0.65;
+              const attackers = ready
+                .filter(s => s.troops >= 18 && !incoming[s.id])
+                .map(s => ({
+                  fort: s,
+                  dist: Math.hypot(targetCitadel.x - s.x, targetCitadel.y - s.y),
+                  avail: Math.floor(s.troops * sendCap)
+                }))
+                .sort((a, b) => a.dist - b.dist)
+                .slice(0, 3);
 
-            const totalAvail = attackers.reduce((acc, item) => acc + item.avail, 0);
-            const sentryBuf = diffKey === 'hard' ? 16 : 12;
-            if (attackers.length >= 1 && totalAvail >= targetCitadel.troops + sentryBuf) {
-              let launched = 0;
-              for (const item of attackers) {
-                if (dispatchTroops(item.fort, targetCitadel, sendCap, false)) launched++;
+              const totalAvail = attackers.reduce((acc, item) => acc + item.avail, 0);
+              const sentryBuf = targetCitadel.sentryProgress >= 0.7 ? 20 : 14;
+              // Only commit if we have clear winning margin without hollowing out the empire
+              if (attackers.length >= 1 && totalAvail >= targetCitadel.troops + sentryBuf && myTotalTroops - totalAvail >= 28) {
+                let launched = 0;
+                for (const item of attackers) {
+                  if (dispatchTroops(item.fort, targetCitadel, sendCap, false)) launched++;
+                }
+                if (launched > 0) return;
               }
-              if (launched > 0) return;
             }
           }
         }
-
-        const hasEasyNeutrals = game.fortresses.some(f => f.owner === 'neutral' && f.type !== 'citadel');
         const isEarlyGame = game.elapsed < 42;
+        const cappedForts = ready.filter(f => f.troops >= f.cap * 0.9);
+        const hasCappedFort = diffKey !== 'hard' && cappedForts.length > 0;
 
         let best = null;
         for (const src of ready) {
@@ -2165,11 +2294,14 @@
             const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
             const targetIsLeader = !isNeutral && dst.owner === leaderId && leaderThreat > myThreat * 1.06;
 
-            if (isOpeningPhase && targetIsAI && hasEasyNeutrals) continue;
-
-            if (diffKey === 'normal' && targetIsAI && hasEasyNeutrals) {
-              if (src.troops < dst.troops * 2.4 || normDist > 0.36) continue;
+            // Normal opening 20s neutral-expansion discipline
+            if (isNormalOpening && !isNeutral && hasEasyNeutrals) {
+              const veryWeak = dst.troops <= 6;
+              const veryClose = normDist <= 0.22 && src.troops >= dst.troops * 1.8;
+              if (!veryWeak && !veryClose) continue;
             }
+
+            if (diffKey !== 'normal' && isOpeningPhase && targetIsAI && hasEasyNeutrals) continue;
 
             if (diffKey === 'hard' && isFFA && targetIsAI) {
               if (hasEasyNeutrals) continue;
@@ -2204,13 +2336,18 @@
             }
 
             let score = margin * 1.6 - travelMetric * distPenalty + dst.rate * 3.8;
-            if (dst.type === 'vanguard') score += (diffKey === 'hard' ? 22 : (diffKey === 'normal' ? 14 : 6));
-            if (dst.type === 'shield') score += (diffKey === 'hard' ? 16 : (diffKey === 'normal' ? 10 : 4));
+            if (isNormalOpening && !isNeutral && hasEasyNeutrals) score -= 30;
+
+            // Normal evaluates special forts neutrally (+0); Hard & Easy unchanged
+            if (dst.type === 'vanguard') score += (diffKey === 'hard' ? 22 : (diffKey === 'easy' ? 6 : 0));
+            if (dst.type === 'shield') score += (diffKey === 'hard' ? 16 : (diffKey === 'easy' ? 4 : 0));
 
             if (dst.type === 'citadel') {
               if (diffKey === 'easy') score += (hasEasyNeutrals && dst.troops >= 35) ? -25 : 22;
-              else if (diffKey === 'normal') score += 46;
-              else score += 68;
+              else if (diffKey === 'hard') {
+                if (isNeutral && hasEasyNeutrals && dst.troops >= 30) score -= 12;
+                else score += (dst.troops <= 25 ? 30 : 22);
+              }
             }
 
             if (diffKey === 'normal' && zoneCrossings > 0) score -= 48 * zoneCrossings;
@@ -2225,15 +2362,14 @@
               } else {
                 score += hasEasyNeutrals ? 56 : 28;
               }
-              if (dst.type === 'citadel' && src.troops < (diffKey === 'hard' ? 56 : 62)) score -= 24;
+              if (dst.type === 'citadel' && diffKey !== 'normal' && src.troops < (diffKey === 'hard' ? 56 : 62)) score -= 24;
             } else if (isFFA) {
               if (diffKey === 'easy') {
                 if (targetIsAI) score += 34 + Math.random() * 18;
                 else if (targetIsPlayer) score += 10 + Math.random() * 12;
               } else if (diffKey === 'normal') {
-                if (targetIsAI) score -= hasEasyNeutrals ? 85 : 26;
-                if (targetIsLeader) score += 32 * diff.aggro + 16;
-                else score += 12 * diff.aggro;
+                if (targetIsAI) score += 12;
+                if (targetIsLeader) score += 10;
               } else {
                 if (targetIsAI) score -= 70;
                 if (targetIsLeader) score += 44 * diff.aggro + 22;
@@ -2246,7 +2382,8 @@
             if (!best || score > best.score) best = { src, dst, ratio, score };
           }
         }
-        if (best && best.score > 4) {
+        const scoreThreshold = hasCappedFort ? -60 : 4;
+        if (best && best.score > scoreThreshold) {
           dispatchTroops(best.src, best.dst, best.ratio, false);
           return;
         }
@@ -2265,10 +2402,13 @@
             const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
             const targetIsLeader = !isNeutral && dst.owner === leaderId;
             if (isFFA && targetIsAI && (hasEasyNeutrals || !targetIsLeader)) continue;
+            if (dst.type === 'citadel' && isNeutral && hasEasyNeutrals && dst.troops >= 30) continue;
             const effDef = dst.troops * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
-            if (comb < effDef + 8) continue;
+            const coordBuf = dst.type === 'citadel' ? 16 : 8;
+            if (comb < effDef + coordBuf) continue;
             const avgD = (Math.hypot(dst.x - s1.x, dst.y - s1.y) + Math.hypot(dst.x - s2.x, dst.y - s2.y)) * 0.5 / Math.max(1, playScale);
-            let sc = (comb - effDef) * 1.4 - avgD * 60 + dst.rate * 4.2 + (dst.type === 'citadel' ? 58 : 0) + (isNeutral ? 28 : 0) + (targetIsLeader ? 36 : 0) + (targetIsPlayer && !hasEasyNeutrals ? 22 : 0);
+            const citBonus = dst.type === 'citadel' ? (dst.troops <= 25 ? 28 : 20) : 0;
+            let sc = (comb - effDef) * 1.4 - avgD * 60 + dst.rate * 4.2 + citBonus + (isNeutral ? 28 : 0) + (targetIsLeader ? 36 : 0) + (targetIsPlayer && !hasEasyNeutrals ? 22 : 0);
             if (!bestC || sc > bestC.sc) bestC = { dst, sc };
           }
           if (bestC && bestC.sc > 14) {
@@ -2278,10 +2418,39 @@
           }
         }
 
+        // Full-troop deadlock breaker for Easy / Normal (anti-idle, single-fort 50%, no pressure spike)
+        if (hasCappedFort) {
+          const nonFriendly = game.fortresses.filter(f => f.owner !== faction.id);
+          if (nonFriendly.length > 0) {
+            const distToEnemy = ft => Math.min(...nonFriendly.map(e => Math.hypot(ft.x - e.x, ft.y - e.y)));
+            const underCapFronts = myForts
+              .filter(f => f.troops < f.cap * 0.95)
+              .sort((a, b) => distToEnemy(a) - distToEnemy(b));
+            if (underCapFronts.length > 0) {
+              const front = underCapFronts[0];
+              const rearCapped = cappedForts
+                .filter(f => f.id !== front.id)
+                .sort((a, b) => distToEnemy(b) - distToEnemy(a))[0];
+              if (rearCapped && dispatchTroops(rearCapped, front, 0.5, false)) return;
+            }
+            const attacker = cappedForts.slice().sort((a, b) => b.troops - a.troops)[0];
+            let fallbackTarget = null, fallbackMetric = Infinity;
+            for (const dst of nonFriendly) {
+              const normDist = Math.hypot(dst.x - attacker.x, dst.y - attacker.y) / Math.max(1, playScale);
+              const metric = dst.troops + normDist * 40;
+              if (metric < fallbackMetric) {
+                fallbackMetric = metric;
+                fallbackTarget = dst;
+              }
+            }
+            if (fallbackTarget && dispatchTroops(attacker, fallbackTarget, 0.5, false)) return;
+          }
+        }
+
         if (diff.reinforce && myForts.length >= 2) {
           const targets = game.fortresses.filter(f => f.owner !== faction.id);
           if (!targets.length) return;
-          const distFront = ft => Math.min(...targets.map(e => Math.hypot(ft.x - e.x, ft.y - e.y) * (e.type === 'citadel' ? 0.78 : 1.0)));
+          const distFront = ft => Math.min(...targets.map(e => Math.hypot(ft.x - e.x, ft.y - e.y) * (e.type === 'citadel' ? (hasEasyNeutrals ? 1.0 : 0.90) : 1.0)));
           const front = myForts.slice().sort((a, b) => distFront(a) - distFront(b))[0];
           const th = diffKey === 'hard' ? 0.55 : 0.70;
           const rear = ready.find(f =>
@@ -2428,10 +2597,10 @@
           }
 
           if (f.type === 'citadel' || f.type === 'tower') {
-            f.sentryProgress += dt / CITADEL_SENTRY_INTERVAL;
-            if (f.sentryProgress >= 1.0) {
-              f.sentryProgress -= 1.0;
-              fireSentryFort(f);
+            const sentryInterval = f.type === 'tower' ? TOWER_SENTRY_INTERVAL : CITADEL_SENTRY_INTERVAL;
+            f.sentryProgress = Math.min(1.0, f.sentryProgress + dt / sentryInterval);
+            if (f.sentryProgress >= 1.0 && fireSentryFort(f)) {
+              f.sentryProgress = 0;
             }
           }
 
@@ -2446,9 +2615,11 @@
         const shields = game.fortresses.filter(f => f.type === 'shield');
         const baseSpd = getBaseSpeed();
         const vanSpd = getVanguardSpeed();
+        // Step 1: Advance all troops (deferring fortress arrival resolution until after ready sentries fire)
         for (let i = game.troops.length - 1; i >= 0; i--) {
           const tr = game.troops[i];
           if (tr.count <= 0) { game.troops.splice(i, 1); continue; }
+          tr._arriving = false;
           let slowedByOwner = false;
           for (const sh of shields) {
             if ((sh.owner === 'neutral' || sh.owner !== tr.owner) && Math.hypot(tr.x - sh.x, tr.y - sh.y) <= getEffectiveRange(sh)) {
@@ -2462,6 +2633,33 @@
           const dist = Math.hypot(dx, dy);
           const step = spd * dt;
           if (dist <= step + 6 * baseUnit) {
+            tr.x = tr.tx;
+            tr.y = tr.ty;
+            tr.nx = toNormX(tr.x);
+            tr.ny = toNormY(tr.y);
+            tr._arriving = true;
+          } else {
+            tr.x += (dx / dist) * step;
+            tr.y += (dy / dist) * step;
+            tr.nx = toNormX(tr.x);
+            tr.ny = toNormY(tr.y);
+          }
+        }
+
+        // Step 2: Armed Watchtowers & Citadels fire immediately BEFORE any enemy troop resolves fortress arrival
+        for (const f of game.fortresses) {
+          if ((f.type === 'citadel' || f.type === 'tower') && f.sentryProgress >= 1.0) {
+            if (fireSentryFort(f)) {
+              f.sentryProgress = 0;
+            }
+          }
+        }
+
+        // Step 3: Resolve surviving arriving troops & remove eliminated troops
+        for (let i = game.troops.length - 1; i >= 0; i--) {
+          const tr = game.troops[i];
+          if (tr.count <= 0) { game.troops.splice(i, 1); continue; }
+          if (tr._arriving) {
             const dst = game.fortresses.find(f => f.id === tr.toId);
             if (dst) {
               if (dst.owner === tr.owner) {
@@ -2481,11 +2679,6 @@
               }
             }
             game.troops.splice(i, 1);
-          } else {
-            tr.x += (dx / dist) * step;
-            tr.y += (dy / dist) * step;
-            tr.nx = toNormX(tr.x);
-            tr.ny = toNormY(tr.y);
           }
         }
 
@@ -2637,18 +2830,62 @@
         const u = baseUnit;
         ctx.save();
 
-        if (!isEditorMode && (f.owner !== 'neutral' || f.type === 'citadel' || f.type === 'tower')) {
-          const ringProg = f.owner !== 'neutral' ? f.prodProgress : f.sentryProgress;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r + 4.5 * u, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(ringProg, 0, 1));
-          ctx.strokeStyle = f.owner === 'neutral' ? 'rgba(44, 34, 24, 0.55)' : meta.color;
-          ctx.lineWidth = 2.2 * u;
-          ctx.stroke();
-          if (f.prodPulse > 0) {
+        if (!isEditorMode) {
+          const ringR = f.r + 4.5 * u;
+          if (f.owner !== 'neutral') {
             ctx.beginPath();
-            ctx.arc(f.x, f.y, f.r + (4 + (1 - f.prodPulse) * 14) * u, 0, Math.PI * 2);
-            ctx.strokeStyle = `rgba(${meta.rgb}, ${f.prodPulse * 0.75})`;
+            ctx.arc(f.x, f.y, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = `rgba(${meta.rgb}, 0.18)`;
             ctx.lineWidth = 2.2 * u;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(f.prodProgress, 0, 1));
+            ctx.strokeStyle = meta.color;
+            ctx.lineWidth = 2.2 * u;
+            ctx.stroke();
+
+            if (f.prodPulse > 0) {
+              ctx.beginPath();
+              ctx.arc(f.x, f.y, f.r + (4 + (1 - f.prodPulse) * 14) * u, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(${meta.rgb}, ${f.prodPulse * 0.75})`;
+              ctx.lineWidth = 2.2 * u;
+              ctx.stroke();
+            }
+          } else if (f.type === 'citadel' || f.type === 'tower') {
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, ringR, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(44, 34, 24, 0.16)';
+            ctx.lineWidth = 2.2 * u;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(f.sentryProgress, 0, 1));
+            ctx.strokeStyle = 'rgba(74, 58, 40, 0.62)';
+            ctx.lineWidth = 2.2 * u;
+            ctx.stroke();
+          }
+
+          if ((f.type === 'citadel' || f.type === 'tower') && f.sentryProgress >= 1.0) {
+            const dotColor = f.owner === 'neutral' ? '#8c7d65' : meta.color;
+            const pulse = 0.5 + 0.5 * Math.sin(game.elapsed * 8.0);
+            const dotX = f.x;
+            const dotY = f.y - ringR;
+            const dotR = (3.0 + pulse * 1.1) * u;
+
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, dotR + 2.0 * u, 0, Math.PI * 2);
+            ctx.fillStyle = f.owner === 'neutral'
+              ? `rgba(140, 125, 101, ${0.24 + pulse * 0.22})`
+              : `rgba(${meta.rgb}, ${0.24 + pulse * 0.24})`;
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(dotX, dotY, dotR, 0, Math.PI * 2);
+            ctx.fillStyle = dotColor;
+            ctx.fill();
+            ctx.strokeStyle = '#f7f1e3';
+            ctx.lineWidth = 1.2 * u;
             ctx.stroke();
           }
         }
@@ -3210,15 +3447,6 @@
           if (!used.has(k)) return k;
         }
         return 'blue';
-      }
-
-      function getNextAvailableCapitalOwner(existingNodes) {
-        const order = ['player', 'ai1', 'ai2', 'ai3'];
-        const used = new Set(existingNodes.filter(n => n.owner !== 'neutral').map(n => n.owner));
-        for (const k of order) {
-          if (!used.has(k)) return k;
-        }
-        return 'ai1';
       }
 
       function positionEditorInspector() {
