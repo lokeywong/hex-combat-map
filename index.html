@@ -740,25 +740,70 @@
       const SHIELD_ATK_EFF = 0.75;
       const SHIELD_DEF_MULT = 1 / SHIELD_ATK_EFF;
 
+      const AI_RATIOS = [0.25, 0.50, 0.75, 1.00];
+
+      function snapAIRatio(raw, minR, maxR) {
+        const allowed = AI_RATIOS.filter(r => r >= minR - 0.001 && r <= maxR + 0.001);
+        if (!allowed.length) return 0.50;
+        for (const r of allowed) {
+          if (r + 0.001 >= raw) return r;
+        }
+        return allowed[allowed.length - 1];
+      }
+
+      function stepDownAIRatio(r) {
+        const idx = AI_RATIOS.findIndex(x => Math.abs(x - r) < 0.01);
+        return idx > 0 ? AI_RATIOS[idx - 1] : AI_RATIOS[0];
+      }
+
       const AI_DIFFS = {
-        easy:   { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.20 },
-        normal: { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.12 },
-        hard:   { label: '困難', interval: 1.45, minRatio: 0.48, maxRatio: 0.92, aggro: 0.90, reinforce: true,  defend: true,  coord: true,  mistakeRate: 0 }
+        easy:   { label: '簡單', interval: 3.6, minRatio: 0.25, maxRatio: 0.50, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 },
+        normal: { label: '普通', interval: 2.3, minRatio: 0.25, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 },
+        hard:   { label: '困難', interval: 1.6, minRatio: 0.25, maxRatio: 1.00, aggro: 0.90, reinforce: true,  defend: true,  coord: true,  mistakeRate: 0.30, missDefendRate: 0.18 }
       };
 
       function getEffectiveAIDiff(diffKey) {
         const isMultiAI = game.factions.length >= 3;
         if (diffKey === 'easy') {
           return isMultiAI
-            ? { label: '簡單', interval: 4.4, minRatio: 0.42, maxRatio: 0.50, aggro: 0.38, reinforce: false, defend: false, coord: false, mistakeRate: 0.26 }
-            : { label: '簡單', interval: 3.6, minRatio: 0.45, maxRatio: 0.55, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.20 };
+            ? { label: '簡單', interval: 4.4, minRatio: 0.25, maxRatio: 0.50, aggro: 0.38, reinforce: false, defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 }
+            : { label: '簡單', interval: 3.6, minRatio: 0.25, maxRatio: 0.50, aggro: 0.45, reinforce: false, defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 };
         }
         if (diffKey === 'normal') {
           return isMultiAI
-            ? { label: '普通', interval: 3.4, minRatio: 0.48, maxRatio: 0.62, aggro: 0.55, reinforce: false, defend: false, coord: false, mistakeRate: 0.18 }
-            : { label: '普通', interval: 2.3, minRatio: 0.50, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.12 };
+            ? { label: '普通', interval: 3.4, minRatio: 0.25, maxRatio: 0.50, aggro: 0.55, reinforce: false, defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 }
+            : { label: '普通', interval: 2.3, minRatio: 0.25, maxRatio: 0.75, aggro: 0.65, reinforce: true,  defend: false, coord: false, mistakeRate: 0.40, missDefendRate: 0 };
+        }
+        if (diffKey === 'hard') {
+          let mistakeRate = 0.30;
+          let missDefendRate = 0.18;
+          if (game.elapsed >= 240) { mistakeRate = 0.40; missDefendRate = 0.30; }
+          else if (game.elapsed >= 150) { mistakeRate = 0.35; missDefendRate = 0.24; }
+          return isMultiAI
+            ? { label: '困難', interval: 2.1, minRatio: 0.25, maxRatio: 1.00, aggro: 0.85, reinforce: true,  defend: true,  coord: true,  mistakeRate, missDefendRate }
+            : { label: '困難', interval: 1.6, minRatio: 0.25, maxRatio: 1.00, aggro: 0.90, reinforce: true,  defend: true,  coord: true,  mistakeRate, missDefendRate };
         }
         return AI_DIFFS[diffKey] || AI_DIFFS.normal;
+      }
+
+      function rollAIMistakeType(diffKey) {
+        const r = Math.random();
+        if (diffKey === 'easy') {
+          if (r < 0.45) return 'skip';
+          if (r < 0.75) return 'miscalc';
+          return 'suboptimal';
+        }
+        if (diffKey === 'normal') {
+          if (r < 0.20) return 'skip';
+          if (r < 0.40) return 'slow_tempo';
+          if (r < 0.75) return 'suboptimal';
+          return 'miscalc';
+        }
+        // Hard: fatigued expert (rarely skips, mostly tactical/attrition slips)
+        if (r < 0.10) return 'skip';
+        if (r < 0.35) return 'slow_tempo';
+        if (r < 0.70) return 'suboptimal';
+        return 'miscalc';
       }
 
       const PRODUCTION_INTERVAL = 5.0;
@@ -2124,6 +2169,29 @@
         return hits;
       }
 
+      function estimateHardTowerAttrition(src, dst, factionId) {
+        let loss = 0;
+        for (const ft of game.fortresses) {
+          if (ft.type !== 'tower') continue;
+          if (ft.owner !== 'neutral' && ft.owner === factionId) continue;
+          if (ft.id === dst.id || segmentIntersectsCircle(src.x, src.y, dst.x, dst.y, ft.x, ft.y, getEffectiveRange(ft))) {
+            loss += (ft.sentryProgress >= 0.7 ? 6 : 3);
+          }
+        }
+        return loss;
+      }
+
+      function estimateHardTravelProd(src, dst, shieldCrossings) {
+        if (!dst || dst.owner === 'neutral') return 0;
+        const distPx = Math.hypot(dst.x - src.x, dst.y - src.y);
+        const spd = (src.type === 'vanguard' ? getVanguardSpeed() : getBaseSpeed()) * (shieldCrossings > 0 ? 0.75 : 1.0);
+        const travelSec = distPx / Math.max(1, spd);
+        const prodInt = dst.type === 'citadel' ? CITADEL_PROD_INTERVAL : PRODUCTION_INTERVAL;
+        const fuzzyFactor = 0.85 + Math.random() * 0.20;
+        const expected = Math.round((travelSec / prodInt) * dst.rate * fuzzyFactor);
+        return Math.min(Math.max(0, dst.cap - dst.troops), expected);
+      }
+
       function getFactionTotalTroops(factionId) {
         let sum = 0;
         for (const f of game.fortresses) if (f.owner === factionId) sum += Math.round(f.troops);
@@ -2175,8 +2243,15 @@
         const diff = getEffectiveAIDiff(diffKey);
         faction.aiTimer = diff.interval * (0.88 + Math.random() * 0.24);
 
-        // Humanized mistake rate for Easy / Normal (Hard is 0)
-        if (diff.mistakeRate > 0 && Math.random() < diff.mistakeRate) return;
+        // Humanized multi-type mistakes: skip / slow_tempo / suboptimal / miscalc (+ on-attack miss_defend)
+        let mistakeType = null;
+        if (diff.mistakeRate > 0 && Math.random() < diff.mistakeRate) {
+          mistakeType = rollAIMistakeType(diffKey);
+          if (mistakeType === 'skip') return;
+          if (mistakeType === 'slow_tempo') {
+            faction.aiTimer *= (1.45 + Math.random() * 0.35);
+          }
+        }
 
         const myForts = game.fortresses.filter(f => f.owner === faction.id);
         if (!myForts.length) return;
@@ -2199,7 +2274,11 @@
         const isFFA = aliveCount >= 3;
         const isOpeningPhase = game.elapsed < 15.0;
         const isNormalOpening = diffKey === 'normal' && game.elapsed < 20.0;
+        const isHardOpening = diffKey === 'hard' && game.elapsed < 30.0;
         const myThreat = threatMap[faction.id] || 1;
+        const leaderLeadRatio = leaderThreat / Math.max(1, myThreat);
+        const normalLeaderBonus = leaderLeadRatio >= 1.60 ? 30 : (leaderLeadRatio >= 1.30 ? 20 : (leaderLeadRatio > 1.06 ? 12 : 0));
+        const hardLeaderBonus = leaderLeadRatio >= 1.60 ? 52 : (leaderLeadRatio >= 1.30 ? 36 : (leaderLeadRatio > 1.06 ? 20 : 0));
         const myTotalTroops = getFactionTotalTroops(faction.id);
 
         const incoming = {};
@@ -2212,14 +2291,16 @@
           for (const thFort of myForts) {
             const inc = incoming[thFort.id] || 0;
             if (inc <= 0) continue;
+            // Independent miss_defend roll only when actually under attack (18% -> 24% -> 30%)
+            if (diff.missDefendRate > 0 && Math.random() < diff.missDefendRate) continue;
             const defM = thFort.type === 'shield' ? SHIELD_DEF_MULT : 1.0;
             if (thFort.troops * defM < inc * 1.1) {
               const helpers = ready
                 .filter(h => h.id !== thFort.id && !incoming[h.id] && h.troops >= 14 && countCitadelZoneCrossings(h, thFort, faction.id) === 0)
                 .sort((a, b) => Math.hypot(a.x - thFort.x, a.y - thFort.y) - Math.hypot(b.x - thFort.x, b.y - thFort.y));
               if (helpers.length) {
-                const need = Math.ceil((inc * 1.15 - thFort.troops * defM) / defM);
-                if (dispatchTroops(helpers[0], thFort, clamp(need / helpers[0].troops, 0.35, 0.72), false)) return;
+                // Human-like discrete 75% over-commitment when rushing to defend
+                if (dispatchTroops(helpers[0], thFort, 0.75, false)) return;
               }
             }
           }
@@ -2229,7 +2310,7 @@
         const underAnyAttack = Object.keys(incoming).length > 0;
 
         // Multi-fort Citadel focus: Hard only, disciplined (no blind all-in)
-        if (diffKey === 'hard' && !isOpeningPhase && !underAnyAttack) {
+        if (diffKey === 'hard' && !isHardOpening && !underAnyAttack) {
           const targetCitadel = game.fortresses
             .filter(f => f.type === 'citadel' && f.owner !== faction.id)
             .sort((a, b) => a.troops - b.troops)[0];
@@ -2241,7 +2322,7 @@
               || (game.elapsed >= 40 && myForts.length >= 4 && myTotalTroops >= 110);
 
             if (econReady) {
-              const sendCap = 0.65;
+              const sendCap = 0.75;
               const attackers = ready
                 .filter(s => s.troops >= 18 && !incoming[s.id])
                 .map(s => ({
@@ -2269,7 +2350,7 @@
         const cappedForts = ready.filter(f => f.troops >= f.cap * 0.9);
         const hasCappedFort = diffKey !== 'hard' && cappedForts.length > 0;
 
-        let best = null;
+        const candidates = [];
         for (const src of ready) {
           const maxSend = Math.floor(src.troops * diff.maxRatio);
           if (maxSend < 5) continue;
@@ -2294,34 +2375,41 @@
             const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
             const targetIsLeader = !isNeutral && dst.owner === leaderId && leaderThreat > myThreat * 1.06;
 
-            // Normal opening 20s neutral-expansion discipline
+            // Early-game opening discipline (Normal 20s / Hard 30s):
+            // Only attack non-neutral targets early if BOTH very close AND very few troops
+            const earlyOpportunistic = normDist <= 0.24 && dst.troops <= 6 && src.troops >= dst.troops * 1.8;
             if (isNormalOpening && !isNeutral && hasEasyNeutrals) {
-              const veryWeak = dst.troops <= 6;
-              const veryClose = normDist <= 0.22 && src.troops >= dst.troops * 1.8;
-              if (!veryWeak && !veryClose) continue;
+              if (!earlyOpportunistic) continue;
             }
 
-            if (diffKey !== 'normal' && isOpeningPhase && targetIsAI && hasEasyNeutrals) continue;
-
-            if (diffKey === 'hard' && isFFA && targetIsAI) {
-              if (hasEasyNeutrals) continue;
-              if (!targetIsLeader && dst.troops > 8) continue;
+            if (isHardOpening && !isNeutral) {
+              if (!earlyOpportunistic && (hasEasyNeutrals || game.elapsed < 22.0)) continue;
             }
+
+            if (diffKey === 'easy' && isOpeningPhase && targetIsAI && hasEasyNeutrals) continue;
+
+            if (diffKey === 'hard' && isFFA && targetIsAI && hasEasyNeutrals) continue;
+
+            // Hard frontline distance cap: avoid blind cross-map marches (leave rear forts to reinforce)
+            if (diffKey === 'hard' && normDist > 0.52 && src.type !== 'vanguard' && dst.troops > 6) continue;
 
             const zoneCrossings = countCitadelZoneCrossings(src, dst, faction.id);
             const towerCrossings = countTowerZoneCrossings(src, dst, faction.id);
             const shieldCrossings = countShieldZoneCrossings(src, dst, faction.id);
             if (diffKey === 'hard' && zoneCrossings > 0) continue;
 
+            const ignoreAttrition = mistakeType === 'miscalc';
+            const travelProd = (diffKey === 'hard' && !isNeutral && !ignoreAttrition) ? estimateHardTravelProd(src, dst, shieldCrossings) : 0;
             const effDef = (diffKey === 'easy')
               ? dst.troops
-              : dst.troops * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
-            const sentryAttrition = (dst.type === 'citadel' && diffKey === 'hard') ? 5 : 0;
+              : (dst.troops + travelProd) * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
+            const towerAttrition = (diffKey === 'hard' && !ignoreAttrition) ? estimateHardTowerAttrition(src, dst, faction.id) : 0;
+            const sentryAttrition = (dst.type === 'citadel' && diffKey === 'hard' && !ignoreAttrition) ? (dst.sentryProgress >= 0.7 ? 10 : 5) : 0;
             const safetyMargin = diffKey === 'easy' ? 1 : (isNeutral ? 3 : 6);
-            const needed = Math.ceil(effDef + sentryAttrition + safetyMargin);
+            const needed = Math.ceil(effDef + sentryAttrition + towerAttrition + safetyMargin);
             if (maxSend < needed) continue;
 
-            const ratio = clamp(needed / Math.max(1, src.troops), diff.minRatio, diff.maxRatio);
+            const ratio = snapAIRatio(needed / Math.max(1, src.troops), diff.minRatio, diff.maxRatio);
             const margin = Math.floor(src.troops * ratio) - effDef;
 
             let distPenalty = 55;
@@ -2337,6 +2425,7 @@
 
             let score = margin * 1.6 - travelMetric * distPenalty + dst.rate * 3.8;
             if (isNormalOpening && !isNeutral && hasEasyNeutrals) score -= 30;
+            if (isHardOpening && !isNeutral) score -= 35;
 
             // Normal evaluates special forts neutrally (+0); Hard & Easy unchanged
             if (dst.type === 'vanguard') score += (diffKey === 'hard' ? 22 : (diffKey === 'easy' ? 6 : 0));
@@ -2369,51 +2458,84 @@
                 else if (targetIsPlayer) score += 10 + Math.random() * 12;
               } else if (diffKey === 'normal') {
                 if (targetIsAI) score += 12;
-                if (targetIsLeader) score += 10;
+                if (targetIsLeader) score += normalLeaderBonus;
               } else {
-                if (targetIsAI) score -= 70;
-                if (targetIsLeader) score += 44 * diff.aggro + 22;
-                if (targetIsPlayer && !hasEasyNeutrals) score += 26;
+                if (targetIsAI && hasEasyNeutrals) score -= 60;
+                if (targetIsLeader) score += hardLeaderBonus;
               }
             } else {
               score += 18 * diff.aggro;
             }
 
-            if (!best || score > best.score) best = { src, dst, ratio, score };
+            if (diffKey === 'hard') {
+              const noiseAmp = game.elapsed >= 180 ? 12 : 8;
+              score += (Math.random() * 2 - 1) * noiseAmp;
+            }
+            candidates.push({ src, dst, ratio, score });
           }
         }
         const scoreThreshold = hasCappedFort ? -60 : 4;
-        if (best && best.score > scoreThreshold) {
-          dispatchTroops(best.src, best.dst, best.ratio, false);
+        const validCands = candidates.filter(c => c.score > scoreThreshold).sort((a, b) => b.score - a.score);
+        if (validCands.length > 0) {
+          let chosen = validCands[0];
+          if (mistakeType === 'suboptimal' && validCands.length >= 2) {
+            if (diffKey === 'easy') {
+              const maxIdx = Math.min(3, validCands.length - 1);
+              chosen = validCands[1 + Math.floor(Math.random() * maxIdx)];
+            } else if (diffKey === 'normal') {
+              const pickIdx = (validCands.length >= 3 && Math.random() < 0.45) ? 2 : 1;
+              chosen = validCands[pickIdx];
+            } else {
+              chosen = validCands[1];
+            }
+          }
+          let finalRatio = chosen.ratio;
+          if (mistakeType === 'miscalc') {
+            finalRatio = stepDownAIRatio(finalRatio);
+          }
+          dispatchTroops(chosen.src, chosen.dst, finalRatio, false);
           return;
         }
 
         if (diff.coord && ready.length >= 2) {
           const s = ready.slice().sort((a, b) => b.troops - a.troops);
           const s1 = s[0], s2 = s[1];
-          const comb = Math.floor(s1.troops * 0.68) + Math.floor(s2.troops * 0.68);
-          let bestC = null;
+          const coordBaseRatio = 0.75;
+          const comb = Math.floor(s1.troops * coordBaseRatio) + Math.floor(s2.troops * coordBaseRatio);
+          const coordCands = [];
+          const ignoreCoordAttr = mistakeType === 'miscalc';
+          const coordNoiseAmp = game.elapsed >= 180 ? 12 : 8;
           for (const dst of game.fortresses) {
             if (dst.owner === faction.id) continue;
             if (countCitadelZoneCrossings(s1, dst, faction.id) > 0 || countCitadelZoneCrossings(s2, dst, faction.id) > 0) continue;
             const isNeutral = dst.owner === 'neutral';
             const targetFac = isNeutral ? null : game.factions.find(x => x.id === dst.owner);
             const targetIsAI = Boolean(targetFac && !targetFac.isPlayer);
-            const targetIsPlayer = Boolean(targetFac && targetFac.isPlayer);
-            const targetIsLeader = !isNeutral && dst.owner === leaderId;
-            if (isFFA && targetIsAI && (hasEasyNeutrals || !targetIsLeader)) continue;
+            const targetIsLeader = !isNeutral && dst.owner === leaderId && leaderThreat > myThreat * 1.06;
+            if (isHardOpening && !isNeutral) continue;
+            if (isFFA && targetIsAI && hasEasyNeutrals) continue;
             if (dst.type === 'citadel' && isNeutral && hasEasyNeutrals && dst.troops >= 30) continue;
-            const effDef = dst.troops * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
-            const coordBuf = dst.type === 'citadel' ? 16 : 8;
-            if (comb < effDef + coordBuf) continue;
             const avgD = (Math.hypot(dst.x - s1.x, dst.y - s1.y) + Math.hypot(dst.x - s2.x, dst.y - s2.y)) * 0.5 / Math.max(1, playScale);
+            if (avgD > 0.55 && dst.troops > 6 && s1.type !== 'vanguard' && s2.type !== 'vanguard') continue;
+            const sh1 = countShieldZoneCrossings(s1, dst, faction.id);
+            const sh2 = countShieldZoneCrossings(s2, dst, faction.id);
+            const travelProd = (isNeutral || ignoreCoordAttr) ? 0 : Math.max(estimateHardTravelProd(s1, dst, sh1), estimateHardTravelProd(s2, dst, sh2));
+            const towerLoss = ignoreCoordAttr ? 0 : (estimateHardTowerAttrition(s1, dst, faction.id) + estimateHardTowerAttrition(s2, dst, faction.id));
+            const effDef = (dst.troops + travelProd) * (dst.type === 'shield' ? SHIELD_DEF_MULT : 1.0);
+            const coordBuf = (dst.type === 'citadel' ? 16 : 8) + towerLoss;
+            if (comb < effDef + coordBuf) continue;
             const citBonus = dst.type === 'citadel' ? (dst.troops <= 25 ? 28 : 20) : 0;
-            let sc = (comb - effDef) * 1.4 - avgD * 60 + dst.rate * 4.2 + citBonus + (isNeutral ? 28 : 0) + (targetIsLeader ? 36 : 0) + (targetIsPlayer && !hasEasyNeutrals ? 22 : 0);
-            if (!bestC || sc > bestC.sc) bestC = { dst, sc };
+            let sc = (comb - effDef - towerLoss) * 1.4 - avgD * 60 + dst.rate * 4.2 + citBonus + (isNeutral ? 28 : 0) + (targetIsLeader ? hardLeaderBonus : 0);
+            sc += (Math.random() * 2 - 1) * coordNoiseAmp;
+            if (sc > 14) coordCands.push({ dst, sc });
           }
-          if (bestC && bestC.sc > 14) {
-            dispatchTroops(s1, bestC.dst, 0.68, false);
-            dispatchTroops(s2, bestC.dst, 0.68, false);
+          if (coordCands.length > 0) {
+            coordCands.sort((a, b) => b.sc - a.sc);
+            let pickedC = coordCands[0];
+            if (mistakeType === 'suboptimal' && coordCands.length >= 2) pickedC = coordCands[1];
+            const sendR = mistakeType === 'miscalc' ? stepDownAIRatio(coordBaseRatio) : coordBaseRatio;
+            dispatchTroops(s1, pickedC.dst, sendR, false);
+            dispatchTroops(s2, pickedC.dst, sendR, false);
             return;
           }
         }
@@ -2452,14 +2574,14 @@
           if (!targets.length) return;
           const distFront = ft => Math.min(...targets.map(e => Math.hypot(ft.x - e.x, ft.y - e.y) * (e.type === 'citadel' ? (hasEasyNeutrals ? 1.0 : 0.90) : 1.0)));
           const front = myForts.slice().sort((a, b) => distFront(a) - distFront(b))[0];
-          const th = diffKey === 'hard' ? 0.55 : 0.70;
+          const th = diffKey === 'hard' ? (isFFA ? 0.62 : 0.55) : 0.70;
           const rear = ready.find(f =>
             f.id !== front.id &&
             f.troops >= f.cap * th &&
             distFront(f) > distFront(front) + 35 * baseUnit &&
             (diffKey !== 'hard' || countCitadelZoneCrossings(f, front, faction.id) === 0)
           );
-          if (rear) dispatchTroops(rear, front, 0.55, false);
+          if (rear) dispatchTroops(rear, front, 0.50, false);
         }
       }
 
