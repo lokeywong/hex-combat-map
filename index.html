@@ -105,6 +105,12 @@
     }
     .hud-icon-btn:active { transform: scale(0.94); }
     .hud-pause-btn { background: #8c3b36; border-color: #6b2b27; color: #ffffff; }
+    .hud-pause-minimized {
+      background: #b87d14 !important;
+      border-color: #875a0c !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(184, 125, 20, 0.35);
+    }
     #powerBarBtn {
       flex: 1; min-width: 34px; max-width: 140px; height: 28px;
       padding: 4px 5px; border-radius: 8px; background: #f7f1e3;
@@ -113,6 +119,9 @@
     #powerBar {
       width: 100%; height: 12px; border-radius: 6px; background: #dfd3bc;
       border: 1px solid #9c8a6e; overflow: hidden; display: flex;
+    }
+    .power-seg {
+      height: 100%; position: relative; transition: width 0.2s ease;
     }
 
     .hint-strip {
@@ -126,6 +135,89 @@
       position: absolute; top: 8px; left: 8px; right: 8px; max-width: 310px; margin: 0 auto;
       z-index: 25; display: none; background: #f7f1e3; border: 2px solid #9c8a6e;
       border-radius: 12px; box-shadow: 0 10px 26px rgba(35, 25, 14, 0.24); padding: 10px 12px;
+    }
+    .power-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      column-gap: 8px;
+      padding: 4px 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .power-row-elim {
+      opacity: 0.45;
+    }
+    .power-fac-cell {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11.5px;
+      font-weight: 900;
+    }
+    .power-fort-cell {
+      text-align: right;
+      font-size: 11px;
+      font-weight: 700;
+      color: #4a3f34;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .power-troop-cell {
+      min-width: 78px;
+      text-align: right;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #2c241d;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .power-row-elim {
+      opacity: 0.45;
+    }
+    .power-crown-slot {
+      display: inline-block;
+      width: 15px;
+      text-align: center;
+      flex-shrink: 0;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .power-fac-cell {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 11.5px;
+      font-weight: 900;
+    }
+    .power-fort-cell {
+      font-size: 11px;
+      font-weight: 700;
+      color: #4a3f34;
+      white-space: nowrap;
+    }
+    .power-troop-cell {
+      min-width: 78px;
+      text-align: right;
+      font-size: 11.5px;
+      font-weight: 900;
+      color: #2c241d;
+      white-space: nowrap;
+    }
+    .power-footer-note {
+      border-top: 1px solid #d5c6aa;
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #6c5d4c;
+      text-align: center;
     }
     #editorInspector {
       position: absolute; top: 8px; left: 8px; right: auto; bottom: auto;
@@ -391,10 +483,11 @@
 
       <div id="powerPopover">
         <div class="row-between" style="border-bottom:1px solid #d5c6aa; padding-bottom:6px; margin-bottom:6px;">
-          <span style="font-size:12px; font-weight:900;">⚔️ 即時總兵力 (駐軍＋行軍)</span>
+          <span style="font-size:12px; font-weight:900;">⚔️ 即時戰況（堡數・總兵力）</span>
           <button id="closePowerBtn" type="button" class="btn btn-xs">✕</button>
         </div>
-        <div id="powerDetailList" style="display:flex; flex-direction:column; gap:6px; font-size:12px;"></div>
+        <div id="powerDetailList" style="display:flex; flex-direction:column; gap:3px; font-size:12px;"></div>
+        <div id="powerFooterNote" class="power-footer-note"></div>
       </div>
 
       <div id="editorInspector">
@@ -463,7 +556,7 @@
     <div class="card" style="max-width:320px; text-align:center;">
       <div class="card-header row-hdr">
         <h2 class="card-subtitle-title">⏸ 戰役暫停</h2>
-        <button id="closePauseBtn" type="button" class="btn btn-sm">✕</button>
+        <button id="closePauseBtn" type="button" class="btn btn-sm" title="縮小暫停選單（保持暫停）">－ 縮小</button>
       </div>
       <div class="card-body" style="display:flex; flex-direction:column; gap:9px; padding:16px;">
         <button id="pmResumeBtn" type="button" class="btn btn-success btn-lg">▶ 繼續戰役</button>
@@ -588,28 +681,42 @@
         <h2 class="card-subtitle-title">📖 六角戰圖・玩法說明</h2>
         <button id="closeRulesTopBtn" type="button" class="btn btn-sm">✕</button>
       </div>
-      <div class="card-body" style="font-size:12px; line-height:1.6; display:flex; flex-direction:column; gap:9px;">
+      <div class="card-body" style="font-size:12px; line-height:1.5; display:flex; flex-direction:column; gap:8px;">
         <div class="sub-box">
-          <strong>⏱ 產兵節奏與六角堡壘類型</strong><br>
-          • 各陣營堡壘每 <b>5 秒</b>同步產兵（中央關隘佔領後每 <b>7.5 秒</b>產兵，中立不產兵），單堡出兵冷卻 2.0 秒。<br>
-          • <b>初始主堡</b>：開局 25 兵，+6/5秒，上限 80。<br>
-          • <b>小型／中型據點</b>：+3～+4/5秒（上限 50）、+6/5秒（上限 70）。<br>
-          • <b>🛡️ 盾牌堡</b>：+4/5秒（上限 55），周圍為<b>半透明實心光環</b>（中立為炭墨灰、佔領後即時轉為陣營代表色）。<b>無論中立或陣營佔領皆享有 25% 防守加成</b>（每 4 名進攻兵才能抵銷 3 名守軍）；中立時光環會令<b>所有經過的部隊</b>減速 50% 並顯示炭墨色向下箭嘴（<b>↓</b>），被佔領後則僅對敵軍減速並顯示該陣營色向下箭嘴。<br>
-          • <b>➹ 先鋒營</b>：開局 14 兵，+5/5秒（上限 60），派出部隊享 <b>1.5 倍行軍速度</b>並附帶疾行尾跡。<br>
-          • <b>🗼 守塔</b>：開局 18 中立守軍，佔領後 +4/5秒（上限 40），周圍為較細淡的<b>單層等距短虛線圈</b>（半徑約中央關隘 75%）。射擊間隔為 <b>3.5 秒</b>，充能滿格後維持<b>就緒待發</b>，於敵軍踏入射程或進堡結算前立即優先對圈內最多 1 支非友軍發射哨戒箭矢削減 <b>3 兵</b>；就緒時於堡壘單一外圈的 <b>12 點鐘方向</b>亮起所屬陣營色（中立為墨褐色 <code>#8c7d65</code>）脈動圓點，開火後隱藏；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。<br>
-          • <b>🏯 中央關隘</b>：開局 50 中立守軍，佔領後 +8/7.5秒（上限 160），周圍為<b>純圓形兵法墨跡虛線圈</b>（長劃—短點虛線，中立為深炭墨色、佔領後轉為陣營色；直徑上限為戰場寬度 68%，保留左右側翼繞行走廊）。射擊間隔為 <b>5.0 秒</b>，充能滿格後維持<b>就緒待發</b>，於敵軍踏入射程或進堡結算前立即優先對圈內最多 2 支非友軍各削減 <b>5 兵</b>；就緒時同樣於 <b>12 點鐘方向</b>亮起陣營色（中立為墨褐色）脈動圓點，開火後隱藏；已遭鎖定的部隊旁會顯示紅褐色準星（<b>⌖</b>）。
+          <div style="font-weight:900; color:#2c241d; margin-bottom:4px;">⏱ 產兵與出兵節奏</div>
+          <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px;">
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">⏳</span><span><b>產兵週期</b>：已佔領堡壘每 <b>5 秒</b>產兵（中央關隘 <b>7.5 秒</b>），中立不產兵</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🔄</span><span><b>出兵冷卻</b>：單一堡壘每次派兵後冷卻 <b>2.0 秒</b></span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">⭕</span><span><b>狀態顯示</b>：單一外圈顯示產兵／充能進度；哨戒就緒時於 12 點鐘方向亮起脈動圓點</span></li>
+          </ul>
         </div>
         <div class="sub-box">
-          <strong>👆 操作與支援手勢</strong><br>
-          • <b>單擊己方</b>：選取／取消選取；<b>派兵後自動取消選取</b>。<br>
-          • <b>單擊敵方／中立</b>：依底部比例（25%–100%）派兵進攻。<br>
-          • <b>支援己方堡</b>：先點選一座或多座己方堡壘，再雙擊或拖曳至目標己方堡即可集火支援並自動取消選取。<br>
-          • <b>補給線</b>：選取己方堡壘後按「補給線」，再點目標己方堡壘建立每 5 秒自動輸送。
+          <div style="font-weight:900; color:#2c241d; margin-bottom:4px;">⬡ 六角堡壘類型</div>
+          <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px;">
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🏰</span><span><b>初始主堡</b>：開局 25 兵｜+6/5秒｜上限 80</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">⬡</span><span><b>小／中型據點</b>：+3–4/5秒（上限 50）／+6/5秒（上限 70）</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🛡️</span><span><b>盾牌堡</b>：+4/5秒（上限 55）｜<b>+25% 防守加成</b>（4 攻換 3 守，中立亦生效）｜光環令敵軍（中立時全軍）<b>減速 50%（↓）</b></span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">➹</span><span><b>先鋒營</b>：開局 14 兵｜+5/5秒（上限 60）｜派出部隊 <b>1.5 倍行軍速度</b></span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🗼</span><span><b>守塔</b>：開局 18 兵｜+4/5秒（上限 40）｜每 <b>3.5 秒</b>充能待發，對圈內 1 支非友軍射箭 <b>-3 兵（⌖）</b></span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🏯</span><span><b>中央關隘</b>：開局 50 兵｜+8/7.5秒（上限 160）｜每 <b>5.0 秒</b>充能待發，對圈內最多 2 支非友軍各 <b>-5 兵（⌖）</b></span></li>
+          </ul>
         </div>
         <div class="sub-box">
-          <strong>🏆 壓倒性勝利與自訂地圖</strong><br>
-          • 開局滿 30 秒後，己方同時掌握總兵力 ≥ 75% 與堡壘數 ≥ 70% 並持續 2.0 秒，自動暫停詢問是否宣告勝利或繼續掃蕩全圖。<br>
-          • 自訂地圖支援無對稱／上下對稱／四向對稱、雙指捏合縮放盾牌／守塔／關隘範圍圈，並在點「開始」或「試玩」後再選擇電腦難度。
+          <div style="font-weight:900; color:#2c241d; margin-bottom:4px;">👆 操作手勢</div>
+          <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px;">
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">👆</span><span><b>選取堡壘</b>：單擊己方選取／取消（派兵後自動取消）</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">⚔️</span><span><b>發動進攻</b>：單擊敵方或中立堡，依底部比例（25%–100%）出兵</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🤝</span><span><b>集火支援</b>：選取己方堡後，<b>雙擊</b>或<b>拖曳</b>至目標己方堡</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🔗</span><span><b>自動補給線</b>：選取己方堡 → 點「補給線」→ 點目標己方堡，每 5 秒自動輸送</span></li>
+          </ul>
+        </div>
+        <div class="sub-box">
+          <div style="font-weight:900; color:#2c241d; margin-bottom:4px;">🏆 勝利條件與工具</div>
+          <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px;">
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🏆</span><span><b>壓倒性勝利</b>：開局滿 30 秒，總兵力 ≥ 75% 且堡壘數 ≥ 70% 持續 2 秒，可立即宣告勝利</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">💾</span><span><b>戰局暫存</b>：暫停選單支援即時暫存與恢復進度</span></li>
+            <li style="display:flex; gap:6px;"><span style="flex-shrink:0;">🗺️</span><span><b>自訂地圖</b>：支援對稱擺放、雙指縮放光環範圍與代碼分享</span></li>
+          </ul>
         </div>
       </div>
       <div class="card-footer">
@@ -975,6 +1082,7 @@
       const game = {
         mode: 'home',
         paused: false,
+        pauseMinimized: false,
         ended: false,
         speed: 1.0,
         elapsed: 0,
@@ -1870,6 +1978,7 @@
       function resetBattleState() {
         game.mode = 'playing';
         game.paused = false;
+        game.pauseMinimized = false;
         game.ended = false;
         game.elapsed = 0;
         game.nextTroopUid = 1;
@@ -2148,6 +2257,36 @@
         for (const f of game.fortresses) if (f.owner === factionId) sum += Math.round(f.troops);
         for (const t of game.troops) if (t.owner === factionId) sum += Math.round(t.count);
         return sum;
+      }
+
+      function getPowerLeaderboard() {
+        const totalForts = game.fortresses.length;
+        const neutralCount = game.fortresses.filter(x => x.owner === 'neutral').length;
+        let totalTroops = 0;
+
+        const barRows = game.factions.map(f => {
+          const troops = getFactionTotalTroops(f.id);
+          let forts = 0;
+          let prodRate = 0;
+          for (const ft of game.fortresses) {
+            if (ft.owner === f.id) {
+              forts++;
+              prodRate += ft.rate;
+            }
+          }
+          const threat = troops + prodRate * 8;
+          totalTroops += troops;
+          return { f, troops, forts, prodRate, threat, eliminated: troops <= 0 };
+        });
+
+        let maxThreat = -1;
+        for (const r of barRows) {
+          if (!r.eliminated && r.threat > maxThreat) maxThreat = r.threat;
+        }
+        const leaders = maxThreat > 0 ? barRows.filter(r => !r.eliminated && r.threat === maxThreat) : [];
+        const leaderId = leaders.length === 1 ? leaders[0].f.id : null;
+
+        return { barRows, totalTroops, totalForts, neutralCount, leaderId };
       }
 
       function dispatchTroops(src, dst, ratio, isPlayerAction) {
@@ -2702,35 +2841,49 @@
         if (tm) tm.textContent = formatTime(game.elapsed);
         const sp = $('speedBtn');
         if (sp) sp.textContent = game.speed.toFixed(1) + 'x';
+        const pBtn = $('topPauseBtn');
+        if (pBtn) {
+          const isMin = game.mode === 'playing' && !game.ended && game.paused && game.pauseMinimized;
+          pBtn.classList.toggle('hud-pause-minimized', isMin);
+          pBtn.title = isMin ? '開啟暫停選單（目前暫停中）' : '暫停';
+        }
 
         const bar = $('powerBar');
         const detail = $('powerDetailList');
+        const footerNote = $('powerFooterNote');
         if (!bar) return;
 
-        let total = 0;
-        const rows = game.factions.map(f => {
-          const val = getFactionTotalTroops(f.id);
-          total += val;
-          return { f, val };
-        });
+        const { barRows, totalTroops, totalForts, neutralCount, leaderId } = getPowerLeaderboard();
+
         bar.innerHTML = '';
-        rows.forEach(r => {
-          if (r.val <= 0) return;
+        barRows.forEach(r => {
+          if (r.troops <= 0) return;
           const seg = document.createElement('div');
-          seg.style.width = (total > 0 ? (r.val / total) * 100 : 0) + '%';
+          seg.className = 'power-seg';
+          seg.style.width = (totalTroops > 0 ? (r.troops / totalTroops) * 100 : 0) + '%';
           seg.style.background = r.f.color;
           bar.appendChild(seg);
         });
 
         if (detail && $('powerPopover').style.display === 'block') {
           detail.innerHTML = '';
-          rows.forEach(r => {
-            const pct = total > 0 ? Math.round((r.val / total) * 100) : 0;
-            const d = document.createElement('div');
-            d.className = 'row-between';
-            d.innerHTML = `<span style="font-weight:900; color:${r.f.color};">⬡ ${r.f.name}${r.f.isPlayer ? ' (你)' : ''}</span><strong style="font-variant-numeric:tabular-nums;">${r.val} 兵 (${pct}%)</strong>`;
-            detail.appendChild(d);
+          barRows.forEach(r => {
+            const pct = totalTroops > 0 ? Math.round((r.troops / totalTroops) * 100) : 0;
+            const isLeader = r.f.id === leaderId;
+            const row = document.createElement('div');
+            row.className = 'power-row' + (r.eliminated ? ' power-row-elim' : '');
+            row.innerHTML = `
+              <div class="power-fac-cell" style="color:${r.f.color};">
+                <span>● ${r.f.name}${r.f.isPlayer ? ' (你)' : ''}${isLeader ? ' 👑' : ''}</span>
+              </div>
+              <div class="power-fort-cell">⬡ ${r.forts}/${totalForts}</div>
+              <div class="power-troop-cell">${r.troops} 兵 (${pct}%)</div>
+            `;
+            detail.appendChild(row);
           });
+          if (footerNote) {
+            footerNote.textContent = `中立據點剩餘：${neutralCount} 座 · ` + (leaderId ? '👑 依綜合勢力（兵力＋產能×8）' : '綜合勢力平手');
+          }
         }
       }
 
@@ -2744,7 +2897,8 @@
         if (sup) sup.className = 'btn btn-xs' + (game.supplyMode ? ' btn-primary' : '');
         const ht = $('hintText');
         if (ht) {
-          if (game.supplyMode) ht.textContent = '請點目標己方堡壘建立自動補給線（點同堡取消）';
+          if (game.mode === 'playing' && !game.ended && game.paused && game.pauseMinimized) ht.textContent = '目前暫停中 · 點擊右上 ⏸ 重新開啟暫停選單';
+          else if (game.supplyMode) ht.textContent = '請點目標己方堡壘建立自動補給線（點同堡取消）';
           else if (game.selectedIds.size > 0) ht.textContent = `已選 ${game.selectedIds.size} 座 · 雙擊或拖曳己方支援 · 單擊敵方進攻`;
           else ht.textContent = '單擊選取己方 · 雙擊或拖曳支援／進攻';
         }
@@ -3301,7 +3455,7 @@
       }
 
       function onPlayPointerDown(e) {
-        if (game.ended) return;
+        if (game.paused || game.ended) return;
         const rect = canvas.getBoundingClientRect();
         const x = e.clientX - rect.left, y = e.clientY - rect.top;
         const hit = findFortAt(x, y);
@@ -3311,7 +3465,7 @@
       }
 
       function onPlayPointerMove(e) {
-        if (!ptr.active || e.pointerId !== ptr.id) return;
+        if (game.paused || game.ended || !ptr.active || e.pointerId !== ptr.id) return;
         const rect = canvas.getBoundingClientRect();
         ptr.x = e.clientX - rect.left; ptr.y = e.clientY - rect.top;
         const pId = game.factions[0]?.id;
@@ -3330,7 +3484,7 @@
       }
 
       function onPlayPointerUp(e) {
-        if (!ptr.active || e.pointerId !== ptr.id) return;
+        if (game.paused || game.ended || !ptr.active || e.pointerId !== ptr.id) return;
         const rect = canvas.getBoundingClientRect();
         const x = e.clientX - rect.left, y = e.clientY - rect.top;
         const target = findFortAt(x, y);
@@ -3740,6 +3894,7 @@
         });
         game.mode = 'home';
         game.paused = true;
+        game.pauseMinimized = false;
         game.elapsed = 0;
         game.quickSave = null;
         game.fortresses = [];
@@ -3882,9 +4037,12 @@
         on('topPauseBtn', 'click', () => {
           if (game.mode !== 'playing' || game.ended) return;
           game.paused = true;
+          game.pauseMinimized = false;
           $('powerPopover').style.display = 'none';
           updatePauseSaveUI();
           $('pauseModal').style.display = 'flex';
+          updateTopHUD();
+          updateBottomUI();
         });
         on('topHomeBtn', 'click', () => {
           if (game.mode === 'home') return;
@@ -3894,18 +4052,37 @@
           $('homeConfirmModal').style.display = 'flex';
         });
 
-        on('cancelHomeBtn', 'click', () => { $('homeConfirmModal').style.display = 'none'; game.paused = false; });
+        on('cancelHomeBtn', 'click', () => {
+          $('homeConfirmModal').style.display = 'none';
+          if (!game.pauseMinimized) game.paused = false;
+        });
         on('confirmHomeBtn', 'click', returnToHome);
 
-        on('closePauseBtn', 'click', () => { $('pauseModal').style.display = 'none'; game.paused = false; });
-        on('pmResumeBtn', 'click', () => { $('pauseModal').style.display = 'none'; game.paused = false; });
+        on('closePauseBtn', 'click', () => {
+          $('pauseModal').style.display = 'none';
+          game.paused = true;
+          game.pauseMinimized = true;
+          updateTopHUD();
+          updateBottomUI();
+          showToast('已縮小暫停選單（遊戲保持暫停）');
+        });
+        on('pmResumeBtn', 'click', () => {
+          $('pauseModal').style.display = 'none';
+          game.paused = false;
+          game.pauseMinimized = false;
+          updateTopHUD();
+          updateBottomUI();
+        });
         on('pmRestartBtn', 'click', () => { $('pauseModal').style.display = 'none'; $('restartModal').style.display = 'flex'; });
         on('pmSaveSlotBtn', 'click', saveQuickCheckpoint);
         on('pmLoadSlotBtn', 'click', loadQuickCheckpoint);
         on('pmRulesBtn', 'click', () => { $('rulesModal').style.display = 'flex'; });
         on('pmHomeBtn', 'click', returnToHome);
 
-        on('cancelRestartBtn', 'click', () => { $('restartModal').style.display = 'none'; game.paused = false; });
+        on('cancelRestartBtn', 'click', () => {
+          $('restartModal').style.display = 'none';
+          if (!game.pauseMinimized) game.paused = false;
+        });
         on('confirmRestartBtn', 'click', restartSameMap);
 
         on('r25Btn', 'click', () => { game.dispatchRatio = 0.25; updateBottomUI(); });
